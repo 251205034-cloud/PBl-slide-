@@ -414,7 +414,7 @@ function fill() {
   $('#reqQuote').textContent = CONTENT.background;
   const r = CONTENT.review, asked = r.people != null;   // no survey yet: what was checked in the published app
   $('#s-review').classList.toggle('facts', !asked); if (!asked) $('#rvHead').textContent = '3つのゴールを、動かして確かめた。';
-  $('#rvFx').innerHTML = r.facts.map(f => `<div><h3>${esc(f.goal)}</h3><p>${esc(f.what)}</p><b>${esc(f.n)}<small>${esc(f.unit)}</small></b></div>`).join('');
+  $('#rvFx').innerHTML = r.facts.map(f => `<div><h3>${esc(f.goal)}</h3><p>${esc(f.what)}</p><b>${f.pre ? `<small class="pre">${esc(f.pre)}</small>` : ''}${esc(f.n)}<small>${esc(f.unit)}</small></b></div>`).join('');
   $('#rvN').innerHTML = r.people == null ? todo('人数') : `${esc(r.people)}<small>名</small>`; $('#rvWho').innerHTML = orTodo(r.who, '検証対象'); $('#rvHow').innerHTML = orTodo(r.method, '検証方法');
   $('#rvGoals').innerHTML = r.goals.map(g => `<div><h3>${esc(g.goal)}<span>${esc(g.ask)}</span><b>${g.value == null ? todo('結果') : `${esc(g.value)}%`}</b></h3><div class="rv-bar${g.value == null ? ' none' : ''}"><i data-w="${g.value ?? 0}" style="width:${+g.value || 0}%"></i></div></div>`).join('');
   $('#rvVoice').innerHTML = orTodo(r.voice, '実際の意見');

@@ -227,7 +227,7 @@ body.blank #veil { opacity: 1 !important; }
 .rv-goals div:nth-child(2) .rv-bar i { background: #8d6c91; } .rv-goals div:nth-child(3) .rv-bar i { background: var(--blue); }
 .rv-fx { display: none; position: absolute; left: 90px; right: 90px; top: 232px; }
 .facts .rv-fx { display: block; } .facts .rv-who, .facts .rv-goals, .facts .rv-voice { display: none; }
-.rv-fx p { white-space: pre-line; }
+.rv-fx p { white-space: pre-line; } .rv-fx b { white-space: nowrap; } .rv-fx b .pre { margin: 0 16px 0 0; }
 .rv-fx div { display: grid; grid-template-columns: 440px 1fr auto; align-items: center; height: 198px; border-top: 3px solid var(--ink); }
 .rv-fx h3 { font-size: 56px; font-weight: 900; letter-spacing: -.03em; color: #c9531f; } .rv-fx div:nth-child(2) h3 { color: #7a5a7e; } .rv-fx div:nth-child(3) h3 { color: #2f7096; }
 .rv-fx p { font-size: 34px; font-weight: 500; }
