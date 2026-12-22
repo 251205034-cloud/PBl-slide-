@@ -110,10 +110,12 @@ body.blank #veil { opacity: 1 !important; }
 .device { position: absolute; left: 50%; top: 50%; width: 420px; height: 866px; margin: -433px 0 0 -210px; border-radius: 52px; background: #11181d; padding: 10px; overflow: hidden; }
 .device iframe { display: block; width: 400px; height: 846px; border: 0; border-radius: 42px; background: #f3ecd5; }
 #dev { transform-origin: 50% 100%; transition: transform 1.25s var(--soft); }
-.k1 #dev { transform: translate(-330px, 0); }
-.k2 #dev { transform: translate(-330px, 24px) scale(1.5); }
+.k3 #dev { transform: translate(-330px, 0); }
+.k4 #dev { transform: translate(-330px, 24px) scale(1.5); }
 .live-count { position: absolute; left: 930px; top: 268px; opacity: 0; transform: translateX(40px); transition: opacity .7s .35s, transform .9s .35s var(--out); }
-.k1 .live-count { opacity: 1; transform: none; }
+.k3 .live-count { opacity: 1; transform: none; }
+#finger { position: absolute; left: 0; top: 0; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; background: rgba(23, 34, 43, .34); border: 2px solid rgba(255, 255, 255, .92); box-shadow: 0 2px 12px rgba(23, 34, 43, .4); opacity: 0; pointer-events: none; }
+#finger::after { content: ''; position: absolute; inset: -2px; border-radius: 50%; border: 3px solid var(--orange); opacity: var(--ring, 0); transform: scale(var(--grow, 1)); }
 .live-count p { font-size: 34px; font-weight: 700; color: var(--sub); }
 .live-count div { display: flex; align-items: baseline; gap: 18px; }
 .live-count b { font-size: 300px; font-weight: 900; line-height: 1.15; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
