@@ -341,7 +341,7 @@ const SCENES = {
   14: { n: 6, run: (k, t) => { oneVote(k, t); tour(k, t); }, enter: k => { $$('.ft').forEach(e => e.classList.toggle('now', e.dataset.k.split(' ').includes(String(k)))); if (k) glide($('#dev2'), k === 5 ? 2500 : 1500); } },
   15: { n: 5, enter: k => spot(`15.${k}`) }, 16: { n: 4, enter: k => spot(`16.${k}`) }, 17: { n: 1 }, 18: { n: 2 }, 19: { n: 1 },
   20: { n: 3, loop: ['drone', 0.07], run: again },
-  21: { n: 1, loop: ['drone', 0.07], run: (k, t) => count(t), enter: () => { countTo = people(); const has = countTo != null; $('#cntN').textContent = has ? '0' : ''; $('#cntU').innerHTML = has ? '名' : todo('教室を決めると、当日の人数が出る'); motes.clear(); if (has) motes.points(Math.min(countTo, 240)); } },
+  21: { n: 1, loop: ['drone', 0.07], run: (k, t) => count(t), enter: () => { countTo = people(); const has = countTo != null; $('#cntN').textContent = has ? '0' : ''; $('#cntU').innerHTML = has ? '名' : '<small>人数は、投票の受付時間（9:10〜19:40）に出ます</small>'; motes.clear(); if (has) motes.points(Math.min(countTo, 240)); } },
   22: { n: 3, loop: ['drone', 0.09], run: vow },
   23: { n: 2, loop: ['drone', 0.09], run: reiwa },
   24: { n: 1 },
@@ -409,8 +409,10 @@ function frame(now) { const dt = Math.min(0.1, (now - last) / 1000); last = now;
 function fill() {
   $('#qr').innerHTML = $('.cam-qr').innerHTML = qrSvg(voteUrl());
   $('#reqName').textContent = saved('req') || CONTENT.requester || 'T3';
-  $('#reqQuote').innerHTML = orTodo(CONTENT.requesterQuote, 'T3 の要望の言葉');
-  const r = CONTENT.review;
+  $('#reqQuote').textContent = CONTENT.background;
+  const r = CONTENT.review, asked = r.people != null;   // no survey yet: what was checked in the published app
+  $('#s-review').classList.toggle('facts', !asked); if (!asked) $('#rvHead').textContent = '3つのゴールを、動かして確かめた。';
+  $('#rvFx').innerHTML = r.facts.map(f => `<div><h3>${esc(f.goal)}</h3><p>${esc(f.what)}</p><b>${esc(f.n)}<small>${esc(f.unit)}</small></b></div>`).join('');
   $('#rvN').innerHTML = r.people == null ? todo('人数') : `${esc(r.people)}<small>名</small>`; $('#rvWho').innerHTML = orTodo(r.who, '検証対象'); $('#rvHow').innerHTML = orTodo(r.method, '検証方法');
   $('#rvGoals').innerHTML = r.goals.map(g => `<div><h3>${esc(g.goal)}<span>${esc(g.ask)}</span><b>${g.value == null ? todo('結果') : `${esc(g.value)}%`}</b></h3><div class="rv-bar${g.value == null ? ' none' : ''}"><i data-w="${g.value ?? 0}" style="width:${+g.value || 0}%"></i></div></div>`).join('');
   $('#rvVoice').innerHTML = orTodo(r.voice, '実際の意見');
