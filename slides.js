@@ -27,25 +27,29 @@ const orTodo = (v, s) => v ? esc(v) : todo(s);
 
 /* ───────── the votes: the DB's own count for this room and time slot (one vote a browser, so also the people).
    The slot is fixed when the QR code goes up: a talk that runs over the end of a slot keeps its count ───────── */
-const live = { n: null, err: '', lock: null, timer: 0, off: null };
+const live = { n: null, all: null, err: '', lock: null, timer: 0, off: null };
 try { live.lock = JSON.parse(sessionStorage.getItem('slides-lock')); } catch (e) {}
 const slotOf = () => live.lock ?? { date: todayJST(), slot: slotNow() };
-const baseKey = () => { const l = slotOf(); return `base-${roomNow()}-${l.date}-${l.slot}`; };
-const people = () => { const m = parseInt(query.get('n') || saved('n'), 10); return m >= 0 ? m : live.n == null ? null : Math.max(0, live.n - (parseInt(saved(baseKey()), 10) || 0)); };
+/* only the votes after a moment count: the one in content.js (countFrom), or the last time 「いまから数える」 was pressed
+   in this browser. That moment is the last vote so far, by the DB's clock, so this computer's clock does not matter */
+const DAWN = () => `${slotOf().date}T00:00:00+09:00`;
+const fromKey = () => `from-${roomNow()}-${slotOf().date}`;
+const fromAt = () => [saved(fromKey()), CONTENT.countFrom, DAWN()].filter(x => x && !isNaN(Date.parse(x))).reduce((a, b) => Date.parse(b) > Date.parse(a) ? b : a);
+const people = () => { const m = parseInt(query.get('n') || saved('n'), 10); return m >= 0 ? m : live.n; };
 async function poll() {
   const room = roomNow(), l = slotOf();
   if (!room || !l.slot) { live.n = null; live.err = room ? 'いまは投票の時間外（受付は 9:10〜19:40）' : '教室がまだ決まっていない'; return liveShow(); }
   try {
-    const rows = await roomSummaries(l.date, l.slot), row = rows.find(r => r.room_id === room);
-    live.err = row ? '' : `${room} は教室マップにない教室`; live.n = row ? Number(row.vote_count) : null;
+    const f = fromAt(), [rows, times] = await Promise.all([roomSummaries(l.date, l.slot), voteTimes(room, l.date, l.slot, f)]), row = rows.find(r => r.room_id === room);
+    live.err = row ? '' : `${room} は教室マップにない教室`; live.all = row ? Number(row.vote_count) : null; if (f === fromAt()) live.n = row ? times.length : null;
   } catch (e) { live.err = '票数を取れなかった（通信をたしかめて）'; }   // the last count stays
   liveShow();
 }
 function liveShow() {
   const n = people(), el = $('#liveN'), was = el.textContent, now = n == null ? '—' : String(n);
   if (was !== now) { el.textContent = now; if (+now > +was) { el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump'); if (BEATS[cur]?.s === 9) Sound.play('bell'); } }
-  const l = slotOf();
-  $('#liveInfo').innerHTML = `教室：<b>${roomNow() ?? '未設定'}</b>　票数：<b>${now}</b>${live.n != null ? `（この時間帯の全部 ${live.n}）` : ''}　${esc(live.err)}<br>QR の行き先：${esc(voteUrl())}　時間帯：${l.slot ? `${l.date} の ${['1・2限', '3・4限', '5限'][l.slot - 1]}` : '時間外'}`;
+  const l = slotOf(), f = fromAt(), hm = new Date(f).toLocaleTimeString('ja-JP', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit' });
+  $('#liveInfo').innerHTML = `教室：<b>${roomNow() ?? '未設定'}</b>　票数：<b>${now}</b>${live.n != null ? `（${f === DAWN() ? '' : `${hm} よりあとの票。`}この時間帯の全部 ${live.all}）` : ''}　${esc(live.err)}<br>QR の行き先：${esc(voteUrl())}　時間帯：${l.slot ? `${l.date} の ${['1・2限', '3・4限', '5限'][l.slot - 1]}` : '時間外'}`;
 }
 function watch(on) {
   clearInterval(live.timer); live.off?.(); live.off = null;
@@ -451,7 +455,11 @@ if (!PDF) {
   document.addEventListener('mousemove', e => body.classList.toggle('near', e.clientY > innerHeight - 110));
   const keep = (id, k) => $(id).addEventListener('change', e => { store.set('slides-' + k, e.target.value.trim()); fill(); $('#app').dataset.src = $('#app2').dataset.src = ''; live.n = null; poll(); });
   keep('#inRoom', 'room'); keep('#inReq', 'req'); keep('#inN', 'n');
-  $('#btnBase').onclick = async () => { await poll(); store.set('slides-' + baseKey(), String(live.n ?? 0)); liveShow(); };
+  $('#btnBase').onclick = async () => {
+    const l = slotOf(), b = $('#btnBase'); if (!roomNow() || !l.slot) return poll();
+    try { const [t] = await voteTimes(roomNow(), l.date, l.slot, DAWN()); if (t) store.set('slides-' + fromKey(), t); b.textContent = '0人にしました'; setTimeout(() => { b.textContent = 'いまから数える（0人にする）'; }, 1600); } catch (e) { live.err = '0人にできなかった（通信をたしかめて）'; return liveShow(); }
+    await poll();
+  };
   $('#scenes').innerHTML = Object.keys(SCENES).map(s => `<button data-go="${s}">${String(s).padStart(2, '0')}　${esc(SCRIPT[s][0])}</button>`).join('');
   $('#scenes').onclick = e => { const s = e.target.dataset.go; if (s) { menu.close(); Sound.start(); go(beatOf(+s), true); } };
 }

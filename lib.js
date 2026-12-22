@@ -12,6 +12,11 @@ const SB_URL = 'https://eckjmxjkwgxhyzbpyluu.supabase.co';
 const SB_KEY = 'sb_publishable_NmiiP7k82u2kK6MH7JK47g_D-qx0uJP';
 
 // every room's votes on a date (JST) in a slot
+// when people voted there after that moment, newest first: a vote cast again counts from its last time (only the times are read)
+async function voteTimes(room, date, slot, after) {
+  const r = await fetch(`${SB_URL}/rest/v1/votes?${new URLSearchParams({ select: 'updated_at', room_id: 'eq.' + room, vote_date: 'eq.' + date, slot_id: 'eq.' + slot, updated_at: 'gt.' + after, order: 'updated_at.desc' })}`, { headers: { apikey: SB_KEY } });
+  if (!r.ok) throw new Error(`HTTP ${r.status}`); return (await r.json()).map(v => v.updated_at);
+}
 async function roomSummaries(date, slot) {
   const r = await fetch(`${SB_URL}/rest/v1/rpc/get_room_summaries`, { method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_vote_date: date, p_slot_id: slot }) });
   if (!r.ok) throw new Error(`HTTP ${r.status}`);
