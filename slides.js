@@ -34,13 +34,13 @@ const slotOf = () => live.lock ?? { date: todayJST(), slot: slotNow() };
    in this browser. That moment is the last vote so far, by the DB's clock, so this computer's clock does not matter */
 const DAWN = () => `${slotOf().date}T00:00:00+09:00`;
 const fromKey = () => `from-${roomNow()}-${slotOf().date}`;
-const fromAt = () => [saved(fromKey()), CONTENT.countFrom, DAWN()].filter(x => x && !isNaN(Date.parse(x))).reduce((a, b) => Date.parse(b) > Date.parse(a) ? b : a);
+const fromAt = () => [saved(fromKey()), roomNow() === CONTENT.room && CONTENT.countFrom, DAWN()].filter(x => x && !isNaN(Date.parse(x))).reduce((a, b) => Date.parse(b) > Date.parse(a) ? b : a);
 const people = () => { const m = parseInt(query.get('n') || saved('n'), 10); return m >= 0 ? m : live.n; };
 async function poll() {
   const room = roomNow(), l = slotOf();
   if (!room || !l.slot) { live.n = null; live.err = room ? 'いまは投票の時間外（受付は 9:10〜19:40）' : '教室がまだ決まっていない'; return liveShow(); }
   try {
-    const f = fromAt(), [rows, times] = await Promise.all([roomSummaries(l.date, l.slot), voteTimes(room, l.date, l.slot, f)]), row = rows.find(r => r.room_id === room);
+    const f = fromAt(), [rows, times] = await Promise.all([roomSummaries(l.date, l.slot), votesAfter(room, l.date, l.slot, f)]), row = rows.find(r => r.room_id === room);
     live.err = row ? '' : `${room} は教室マップにない教室`; live.all = row ? Number(row.vote_count) : null; if (f === fromAt()) live.n = row ? times.length : null;
   } catch (e) { live.err = '票数を取れなかった（通信をたしかめて）'; }   // the last count stays
   liveShow();
@@ -380,20 +380,14 @@ function go(i, jump) {
 /* the script as subtitles (P): the one line to say now, in a strip of its own under the slide. While they show, → goes
    to the next line, and turns the slide after the last one; a scene that runs by itself is not held up by its lines */
 const cap = $('#cap'); let line = 0;
-function capLines(b) {   // what is said in this step, each line with what to do before and after it
-  const out = [], first = [];
-  for (const l of SCRIPT[b.s][b.k + 1].split('\n')) {
-    const [, draft, who, text] = l.match(/^[\d-]*\s*(〔案〕)?\s*(A・B|A|B)?(.*)$/);
-    if (who) out.push({ who, text: text.trim().replace(/^「([^]*)」$/, '$1'), draft: !!draft, pre: out.length ? [] : first, post: [] }); else (out.length ? out.at(-1).post : first).push(text.trim().replace(/^［([^]*)］$/, '$1'));
-  }
-  return out.length ? out : [{ who: '', text: '', pre: [], post: first }];
+function capLines(b) {   // what is said in this step. What to do is not shown (user, 2026-12-22): with nothing to say, the strip is empty
+  const out = SCRIPT[b.s][b.k + 1].split('\n').map(l => l.match(/^[\d-]*\s*(?:〔案〕)?\s*(?:A・B|A|B)(.*)$/)).filter(Boolean).map(m => m[1].trim().replace(/^「([^]*)」$/, '$1'));
+  return out.length ? out : [''];
 }
 function capShow() {
-  if (cap.hidden) return; const b = BEATS[cur], ls = capLines(b), l = ls[line], end = line === ls.length - 1, does = [...l.post];
-  if (b.auto) does.push('自動で進む'); else if (end && cur < BEATS.length - 1 && !does.some(x => x.includes('→'))) does.push('→ 次の画面');
-  cap.firstElementChild.textContent = l.text;   // who speaks is not marked (user, 2026-12-22)
-  cap.lastElementChild.textContent = l.text ? '' : [...l.pre, ...does].join('　／　');   // under a line, nothing (user, 2026-12-22); with nothing to say, what to do
-  cap.classList.toggle('mute', !l.text); cap.style.setProperty('--k', 1); for (let k = 1; cap.scrollHeight > cap.clientHeight && k > 0.5; k -= 0.05) cap.style.setProperty('--k', k.toFixed(2));
+  if (cap.hidden) return;
+  cap.firstElementChild.textContent = capLines(BEATS[cur])[line];
+  cap.style.setProperty('--k', 1); for (let k = 1; cap.scrollHeight > cap.clientHeight && k > 0.5; k -= 0.05) cap.style.setProperty('--k', k.toFixed(2));
 }
 let landed = false;   // the slide came by itself a moment ago: a → meant for the one before must not skip its first line
 function next() { const b = BEATS[cur]; if (landed && bt < 0.4) return; if (!cap.hidden && !b.auto && line < capLines(b).length - 1) { line++; capShow(); } else go(cur + 1); }
@@ -457,8 +451,8 @@ if (!PDF) {
   keep('#inRoom', 'room'); keep('#inReq', 'req'); keep('#inN', 'n');
   $('#btnBase').onclick = async () => {
     const l = slotOf(), b = $('#btnBase'); if (!roomNow() || !l.slot) return poll();
-    try { const [t] = await voteTimes(roomNow(), l.date, l.slot, DAWN()); if (t) store.set('slides-' + fromKey(), t); b.textContent = '0人にしました'; setTimeout(() => { b.textContent = 'いまから数える（0人にする）'; }, 1600); } catch (e) { live.err = '0人にできなかった（通信をたしかめて）'; return liveShow(); }
-    await poll();
+    try { const [v] = await votesAfter(roomNow(), l.date, l.slot, DAWN()); if (v) store.set('slides-' + fromKey(), v.updated_at); b.textContent = '0人にしました'; setTimeout(() => { b.textContent = 'いまから数える（0人にする）'; }, 1600); } catch (e) { live.err = '0人にできなかった（通信をたしかめて）'; return liveShow(); }
+    await poll(); appDo('ROOM && ROOM_DATA?.live && liveFetch(ROOM)');
   };
   $('#scenes').innerHTML = Object.keys(SCENES).map(s => `<button data-go="${s}">${String(s).padStart(2, '0')}　${esc(SCRIPT[s][0])}</button>`).join('');
   $('#scenes').onclick = e => { const s = e.target.dataset.go; if (s) { menu.close(); Sound.start(); go(beatOf(+s), true); } };
@@ -485,7 +479,8 @@ function pages() {
   Promise.all($$('img', out).map(i => i.decode().catch(() => {}))).then(() => { document.title = 'PBL概論_最終発表_T1_瀬戸内レモンシュー'; body.dataset.ready = '1'; });
 }
 
-window.DECK = { go: (s, k = 0) => go(beatOf(s, k), true), still: (s, k, t) => { paused = true; still(s, k, t); }, next, beats: BEATS, stills: STILLS, state: () => ({ ...BEATS[cur], bt, n: people() }), live };
+window.DECK = { go: (s, k = 0) => go(beatOf(s, k), true), still: (s, k, t) => { paused = true; still(s, k, t); }, next, beats: BEATS, stills: STILLS, state: () => ({ ...BEATS[cur], bt, n: people() }), live,
+  mark: () => ({ room: roomNow(), ...slotOf(), from: fromAt(), all: fromAt() === DAWN() }), votesAfter };   // for app.html: which votes count
 document.fonts.ready.then(async () => {
   await Promise.all(['900 170px "Noto Sans JP"', '700 40px "Noto Sans JP"', '500 40px "Noto Sans JP"', '800 118px "Shippori Mincho B1"', '600 50px "Shippori Mincho B1"'].map(f => document.fonts.load(f, '暑い寒い学生運動を起こします。あなたと共に一票で令和の座ったままでも参加できる、まずは温度から').catch(() => {})));
   Object.assign(U, { fire: 0.5, ice: 0.5, gain: 0.004 }); els.draw(1, 0); calm();   // the shader is ready before the first flame

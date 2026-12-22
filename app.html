@@ -9,13 +9,32 @@
      can turn its screen (投票 / ヒートマップ) and the arrow keys still work after a tap inside it. ?room= and #room are
      read by the app itself. Nothing of the app is kept here -->
 <script>
+(() => {   // no names left behind for the app to meet
 const APP = 'https://m93hina.github.io/pbl-t1/';
-fetch(APP).then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status))).then(html => {
+/* the room of the talk starts from nothing: on this phone, what the DB counted for it is counted again from the votes
+   after the talk's mark (countFrom in content.js), by the same rules and without the days before. Every other room, and
+   the DB itself, stay as they are (user, 2026-12-22) */
+const dbFetch = window.fetch.bind(window), mean = a => a.reduce((x, y) => x + y, 0) / a.length, two = x => Math.round(x * 100) / 100;
+window.fetch = async (url, init) => {
+  const res = await dbFetch(url, init), what = /\/rpc\/(get_zone_heatmap|get_room_summaries)$/.exec(String(url))?.[1];
+  if (!what || !res.ok || parent === window) return res;
+  try {
+    const m = parent.DECK.mark(), ask = JSON.parse(init.body);
+    if (m.all || ask.p_slot_id !== m.slot || (what === 'get_zone_heatmap' ? ask.p_room_id !== m.room : ask.p_vote_date !== m.date)) return res;
+    const [rows, votes] = await Promise.all([res.clone().json(), parent.DECK.votesAfter(m.room, m.date, m.slot, m.from)]), s = votes.map(v => v.score), n = s.length;
+    const out = what === 'get_zone_heatmap'
+      ? rows.map(z => { const v = votes.filter(x => x.zone_id === z.zone_id).map(x => x.score); return { ...z, representative_score: v.length ? two(mean(v)) : null, source: v.length > 2 ? 'today' : v.length ? 'few' : 'insufficient', today_count: v.length }; })
+      : rows.map(r => r.room_id !== m.room ? r : { ...r, vote_count: n, representative_score: n > 2 ? two(mean(s)) : null, satisfaction: n > 2 ? two(mean(s.map(x => 100 * (1 - x * x / 9)))) : null });
+    return new Response(JSON.stringify(out), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  } catch (e) { console.warn('app: the votes before the talk could not be left out', e); return res; }
+};
+dbFetch(APP).then(r => r.ok ? r.text() : Promise.reject(new Error('HTTP ' + r.status))).then(html => {
   document.open(); document.write(html.replace(/(<(?:link|script|img)\b[^>]*?\b(?:href|src)=")(?!https?:|data:|\/\/|#)/g, '$1' + APP)); document.close();
 }).catch(e => {
   console.warn('app: the published app could not be opened', e);
   document.body.innerHTML = `<img src="img/${location.hash === '#home' ? 'home' : 'vote'}.webp" alt=""><p>通信できないので、写真を出しています</p>`;
 });
+})();
 </script>
 <body></body>
 </html>
