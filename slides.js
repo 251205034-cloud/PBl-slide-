@@ -334,7 +334,7 @@ const SCENES = {
   1: { n: 1 }, 2: { n: 1 },
   3: { n: 1, auto: { 0: 12.1 }, say: 8.9, run: (k, t) => digest(t) },
   4: { n: 1, loop: ['drone', 0.05] },
-  5: { n: 1, loop: ['drone', 0.10], run: (k, t) => title($('#t-you'), t) },
+  5: { n: 1, loop: ['drone', 0.10], say: 1, run: (k, t) => title($('#t-you'), t) },
   6: { n: 1, auto: { 0: 7.35 }, run: (k, t) => bag(t) },
   7: { n: 1 },
   8: { n: 6, auto: { 5: 3.15 }, run: ask, enter: k => { if (k === 2) { Sound.play('flame'); Sound.play('boom'); Sound.loop('fire', true, 0.34); } if (k === 3) { U.tf = T; Sound.cut(); Sound.play('freeze'); Sound.loop('wind', true, 0.05); } if (k === 4) Sound.play('crack'); if (k === 5) Sound.quiet(); } },
