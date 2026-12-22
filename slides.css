@@ -102,6 +102,8 @@ body.blank #veil { opacity: 1 !important; }
 .pulse { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 50%, transparent 32%, rgba(150, 12, 4, .62)); }
 .flash { position: absolute; inset: 0; background: #fff; opacity: 0; }
 /* the app is already there, behind, when the middle opens */
+/* the app is painted from the QR code on, too faint to see: painting it first at the ice froze the picture for most of a second */
+#stage[data-s="7"] #s-live, #stage[data-s="8"] #s-live { visibility: visible; opacity: .002; z-index: 4; transition: none; will-change: opacity; }
 #stage.opening #s-live { opacity: 1; visibility: visible; z-index: 4; transition: none; }
 
 /* ───────── 09 the real app ───────── */
