@@ -111,21 +111,22 @@ function demo(k, t) {
 }
 
 /* ───────── 14 what the app does with a vote (act 5): the finger shows 学内の満足度, the two rankings, 空き教室リサーチ and
-   今日の服装 on the real app. It never votes. A step first puts the app where the step before leaves it, so → at any
+   the heat map of a room it found, and 今日の服装, on the real app. It never votes. A step first puts the app where the step before leaves it, so → at any
    moment, going back and jumping in all show the same ───────── */
 const guide = Hand($('#finger2'), '#app2');
 const TO_HOME = `ttClose(); if (OPEN) setOpen(OPEN); showView('home');`, RAIL_TAP = id => () => guide.run(`onRailTap(RAIL.find(i => i.id === '${id}'))`);
 const SR_PICK = `([...srDock.children].find(b => b.textContent === 'どこでも') ?? srDock.children[0])`;
+const SR_CARD = `([...document.querySelectorAll('.sr-card')].find(c => /\\d%/.test(c.textContent)) ?? document.querySelector('.sr-card'))`;   // a room with votes to show, if there is one
 const LEAVES = {   // how each step leaves the app; the others leave it at ホーム
   3: `ttClose(); showView('home'); if (OPEN !== 'b') setOpen('b');`,
-  4: `ttClose(); if (OPEN) setOpen(OPEN); showView('search'); for (let i = 0; i < 3 && !('b' in SR); i++) ${SR_PICK}?.click();`,
+  4: `ttClose(); if (OPEN) setOpen(OPEN); if (!(VIEW === 'room' && 'b' in SR)) { showView('search'); for (let i = 0; i < 3 && !('b' in SR); i++) ${SR_PICK}?.click(); }`,   // and then the card, once it is there (tour)
 };
-const PHOTO = { 3: 'tour4', 4: 'tour5' };   // the same, photographed: for no connection and for the PDF
+const PHOTO = { 3: 'tour4', 4: 'heat' };   // the same, photographed: for no connection and for the PDF
 const press = s => [() => guide.find(s), () => guide.find(s)?.e.click()], pickOne = [() => guide.box(guide.run(SR_PICK)), () => guide.run(`${SR_PICK}?.click()`)];
 const PATHS = {   // the finger: when it presses, where, and what that does
   2: [[1.2, () => { const c = guide.find('#cloud'); return c && { x: c.x + c.w * 0.4, y: c.y + 30 }; }]],
   3: [[1.0, ...press('#bandList .rk-b')], [2.8, ...press('#rkClose')], [3.7, ...press('#panelList .rk-b')]],
-  4: [[0.8, () => guide.find('#rail-search'), RAIL_TAP('search')], [1.6, ...pickOne], [2.3, ...pickOne], [3.0, ...pickOne]],
+  4: [[0.7, () => guide.find('#rail-search'), RAIL_TAP('search')], [1.3, ...pickOne], [1.9, ...pickOne], [2.5, ...pickOne], [3.9, () => guide.box(guide.run(SR_CARD)), () => guide.run(`${SR_CARD}?.click()`)]],
   5: [[0.9, () => guide.find('#rail-home'), RAIL_TAP('home')]],
 };
 let tourAt = -1, tourLate = false;
@@ -138,6 +139,7 @@ function tour(k, t) {
     } else { const im = guide.doc()?.querySelector('body > img'); if (im) { tourAt = k; tourLate = true; im.src = `img/${PHOTO[k] ?? 'home'}.webp`; } }
   }
   if (tourAt === k && !tourLate && PATHS[k]) guide.path(t, PATHS[k]);
+  if (tourAt === k && k === 4 && (tourLate || t > 4.2) && guide.run('VIEW') === 'search') guide.run(`${SR_CARD}?.click()`);   // came late, or the rooms did
   guide.draw();
   if (!PDF && (k === 2 || k === 5) && (t === 0 || Math.floor(t * 5) !== Math.floor(prevT * 5))) {   // two things read from the app's own screen
     const n = guide.run('SATISFACTION'), tx = s => guide.doc()?.querySelector(s)?.textContent.trim(), put = (id, html) => { const e = $(id); if (e.was !== html) e.innerHTML = e.was = html; };
@@ -386,7 +388,7 @@ function capShow() {
   if (cap.hidden) return; const b = BEATS[cur], ls = capLines(b), l = ls[line], end = line === ls.length - 1, does = [...l.post];
   if (b.auto) does.push('自動で進む'); else if (end && cur < BEATS.length - 1 && !does.some(x => x.includes('→'))) does.push('→ 次の画面');
   cap.firstElementChild.textContent = l.text;   // who speaks is not marked (user, 2026-12-22)
-  cap.lastElementChild.innerHTML = [...l.pre.map(x => `先に：${esc(x)}`), ...does.map(esc)].join('　／　') + (l.draft ? '<em>案</em>' : '');
+  cap.lastElementChild.textContent = l.text ? '' : [...l.pre, ...does].join('　／　');   // under a line, nothing (user, 2026-12-22); with nothing to say, what to do
   cap.classList.toggle('mute', !l.text); cap.style.setProperty('--k', 1); for (let k = 1; cap.scrollHeight > cap.clientHeight && k > 0.5; k -= 0.05) cap.style.setProperty('--k', k.toFixed(2));
 }
 let landed = false;   // the slide came by itself a moment ago: a → meant for the one before must not skip its first line
