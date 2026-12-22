@@ -385,7 +385,7 @@ function capLines(b) {   // what is said in this step, each line with what to do
 function capShow() {
   if (cap.hidden) return; const b = BEATS[cur], ls = capLines(b), l = ls[line], end = line === ls.length - 1, does = [...l.post];
   if (b.auto) does.push('自動で進む'); else if (end && cur < BEATS.length - 1 && !does.some(x => x.includes('→'))) does.push('→ 次の画面');
-  const [who, say] = cap.firstElementChild.children; who.textContent = l.who; who.className = l.who ? 'w' + l.who[0] : ''; say.textContent = l.text;
+  cap.firstElementChild.textContent = l.text;   // who speaks is not marked (user, 2026-12-22)
   cap.lastElementChild.innerHTML = [...l.pre.map(x => `先に：${esc(x)}`), ...does.map(esc)].join('　／　') + (l.draft ? '<em>案</em>' : '');
   cap.classList.toggle('mute', !l.text); cap.style.setProperty('--k', 1); for (let k = 1; cap.scrollHeight > cap.clientHeight && k > 0.5; k -= 0.05) cap.style.setProperty('--k', k.toFixed(2));
 }
