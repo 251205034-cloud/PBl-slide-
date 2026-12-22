@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800;900&family=Shippori+Mincho+B1:wght@600;800&display=swap">
 <link rel="stylesheet" href="slides.css">
-<!-- PBL概論 最終発表。→ / Space で進む、← で戻る、F 全画面、P 台本、O 設定、S 音、M 一時停止、B 暗転、Home 最初から。
+<!-- PBL概論 最終発表。→ / Space で進む、← で戻る、F 全画面、P 字幕、O 設定、S 音、M 一時停止、B 暗転、Home 最初から。
      中身で未定の所は content.js、台本は script.js、進み方と動きは slides.js、炎・氷・音は fx.js、絵は art.js -->
 
 <main id="stage" tabindex="0" data-s="1" aria-label="PBL概論 最終発表">
@@ -149,8 +149,8 @@
   <div id="veil" aria-hidden="true"></div>
 </main>
 
-<nav id="bar" aria-label="発表の操作"><button data-do="prev">←</button><button data-do="next">次へ →</button><span id="barName"></span><i></i><span id="clock">0:00</span><button data-do="pause">一時停止</button><button data-do="sound">音を切る</button><button data-do="script">台本</button><button data-do="menu">場面・設定</button><button data-do="full">全画面</button></nav>
-<aside id="script" hidden aria-label="発表者用の台本"><header><h2></h2><button data-do="script">閉じる</button></header><p class="warn">発表者用。投影しているときは閉じる</p><div id="lines"></div></aside>
+<nav id="bar" aria-label="発表の操作"><button data-do="prev">←</button><button data-do="next">次へ →</button><span id="barName"></span><i></i><span id="clock">0:00</span><button data-do="pause">一時停止</button><button data-do="sound">音を切る</button><button data-do="cap">字幕</button><button data-do="menu">場面・設定</button><button data-do="full">全画面</button></nav>
+<div id="cap" hidden aria-label="発表者用の字幕"><p class="cap-t"><b></b><span></span></p><p class="cap-n"></p></div>
 <dialog id="menu">
   <header><h2>場面・設定</h2><button data-do="menu">閉じる</button></header>
   <div class="set">
@@ -161,7 +161,7 @@
   <p class="info" id="liveInfo"></p>
   <div class="rowb"><button id="btnBase">いまの票数を「0人目」にする</button><button data-do="restart">最初から</button></div>
   <div id="scenes"></div>
-  <p class="keys">→ / Space 次へ　← 戻る　F 全画面　P 台本　O この画面　S 音　M 一時停止　B 暗転　Home 最初から</p>
+  <p class="keys">→ / Space 次へ　← 戻る　F 全画面　P 字幕　O この画面　S 音　M 一時停止　B 暗転　Home 最初から</p>
 </dialog>
 
 <script src="vendor/supabase-js-2.121.0.js"></script>

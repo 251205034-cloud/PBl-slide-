@@ -248,7 +248,7 @@ function reiwa(k, t) {
 /* ───────── the scenes: how many steps, what runs, which steps go on by themselves (after so many seconds) ───────── */
 const SCENES = {
   1: { n: 1 }, 2: { n: 1 },
-  3: { n: 1, auto: { 0: 12.1 }, run: (k, t) => digest(t) },
+  3: { n: 1, auto: { 0: 12.1 }, say: 8.9, run: (k, t) => digest(t) },
   4: { n: 1, loop: ['drone', 0.05] },
   5: { n: 1, loop: ['drone', 0.10], run: (k, t) => title($('#t-you'), t) },
   6: { n: 1, auto: { 0: 7.35 }, run: (k, t) => bag(t) },
@@ -269,7 +269,7 @@ const CUT = new Set([3, 4, 7, 8, 9]);   // these come at once; the others fade
 
 function go(i, jump) {
   const b = BEATS[i]; if (!b) return; const prev = BEATS[cur], c = SCENES[b.s], sec = secOf(b.s), old = prev && secOf(prev.s), same = old === sec && !jump;   // 15 and 16 are one picture
-  cur = i; bt = 0; prevT = 0; stage.dataset.s = b.s; if (!same || b.k < 3) stage.classList.remove('opening'); $('#veil').style.opacity = 0; motes.cv.style.opacity = ''; shake(0);
+  cur = i; bt = 0; prevT = 0; landed = false; stage.dataset.s = b.s; if (!same || b.k < 3) stage.classList.remove('opening'); $('#veil').style.opacity = 0; motes.cv.style.opacity = ''; shake(0);
   stage.classList.toggle('cut', CUT.has(b.s) || !!jump);
   if (!same) {
     calm(); if (b.s !== 9 || jump) motes.clear(); motes.want = { ember: 0, frost: 0 };
@@ -285,32 +285,39 @@ function go(i, jump) {
   if (b.s >= 6 && b.s <= 9) openApp('#app', 'room'); if (b.s === 13 || b.s === 14) openApp('#app2', 'home');
   if (!same) { if (b.s === 7 && !PDF && slotNow()) { live.lock = { date: todayJST(), slot: slotNow() }; try { sessionStorage.setItem('slides-lock', JSON.stringify(live.lock)); } catch (e) {} } if (b.s >= 7 && b.s <= 9) { if (!live.on) { live.on = true; watch(true); } } else if (live.on) { live.on = false; watch(false); poll(); } if (b.s === 20 || (b.s === 21 && jump)) poll(); }
   if (!PDF) history.replaceState(null, '', `#${b.s}.${b.k}`);
-  $('#barName').textContent = `${SCRIPT[b.s][0]}　${b.k + 1}/${c.n}`; scriptShow(b, c);
+  $('#barName').textContent = `${SCRIPT[b.s][0]}　${b.k + 1}/${c.n}`; line = 0; capShow();
 }
 
-/* the script: a block for each press of →. The one to read now is large; what is said is pale; the next one waits under it */
-function scriptLine(l) {
-  const [, no, draft, who, text] = l.match(/^([\d-]*)\s*(〔案〕)?\s*(A・B|A|B)?(.*)$/), said = !!who;
-  return `<p class="${said ? 'say' : l[0] === '※' ? 'note' : 'act'}"><small>${no}</small>${said ? `<b class="who w${who[0]}">${who}</b>` : '<i></i>'}<span>${esc(text.trim())}${draft ? '<em>案</em>' : ''}</span></p>`;
-}
-let scriptOf = null;
-function scriptShow(b, c) {
-  const box = $('#script'), nx = BEATS.find(x => x.s > b.s);
-  if (scriptOf !== b.s) {
-    scriptOf = b.s; $('#script h2').textContent = `${String(b.s).padStart(2, '0')}　${SCRIPT[b.s][0]}`;
-    $('#lines').innerHTML = SCRIPT[b.s].slice(1).map((t, k) => `<section class="bk">${t.split('\n').map(scriptLine).join('')}${c.auto?.[k] ? '<p class="cue auto">自動で進む</p>' : ''}</section>`).join('')
-      + (nx ? `<section class="bk after"><h3>次の場面　${String(nx.s).padStart(2, '0')}　${esc(SCRIPT[nx.s][0])}</h3>${scriptLine(SCRIPT[nx.s][1].split('\n')[0])}</section>` : '');
+/* the script as subtitles (P): the one line to say now, in a strip of its own under the slide. While they show, → goes
+   to the next line, and turns the slide after the last one; a scene that runs by itself is not held up by its lines */
+const cap = $('#cap'); let line = 0;
+function capLines(b) {   // what is said in this step, each line with what to do before and after it
+  const out = [], first = [];
+  for (const l of SCRIPT[b.s][b.k + 1].split('\n')) {
+    const [, draft, who, text] = l.match(/^[\d-]*\s*(〔案〕)?\s*(A・B|A|B)?(.*)$/);
+    if (who) out.push({ who, text: text.trim().replace(/^「([^]*)」$/, '$1'), draft: !!draft, pre: out.length ? [] : first, post: [] }); else (out.length ? out.at(-1).post : first).push(text.trim().replace(/^［([^]*)］$/, '$1'));
   }
-  $$('.bk', box).forEach((e, k) => { e.classList.toggle('now', k === b.k); e.classList.toggle('done', k < b.k); });
-  const now = $('.bk.now', box); if (now && !box.hidden) box.scrollTop = b.k ? now.offsetTop - 150 : 0;
+  return out.length ? out : [{ who: '', text: '', pre: [], post: first }];
 }
-const next = () => go(cur + 1);
-function back() { let i = cur - 1; while (i > 0 && BEATS[i].auto) i--; go(Math.max(0, i), true); }
+function capShow() {
+  if (cap.hidden) return; const b = BEATS[cur], ls = capLines(b), l = ls[line], end = line === ls.length - 1, does = [...l.post];
+  if (b.auto) does.push('自動で進む'); else if (end && cur < BEATS.length - 1 && !does.some(x => x.includes('→'))) does.push('→ 次の画面');
+  const [who, say] = cap.firstElementChild.children; who.textContent = l.who; who.className = l.who ? 'w' + l.who[0] : ''; say.textContent = l.text;
+  cap.lastElementChild.innerHTML = [...l.pre.map(x => `先に：${esc(x)}`), ...does.map(esc)].join('　／　') + (l.draft ? '<em>案</em>' : '');
+  cap.classList.toggle('mute', !l.text); cap.style.setProperty('--k', 1); for (let k = 1; cap.scrollHeight > cap.clientHeight && k > 0.5; k -= 0.05) cap.style.setProperty('--k', k.toFixed(2));
+}
+let landed = false;   // the slide came by itself a moment ago: a → meant for the one before must not skip its first line
+function next() { const b = BEATS[cur]; if (landed && bt < 0.4) return; if (!cap.hidden && !b.auto && line < capLines(b).length - 1) { line++; capShow(); } else go(cur + 1); }
+function back() {
+  if (!cap.hidden && line > 0) { line--; return capShow(); }
+  let i = cur - 1; while (i > 0 && BEATS[i].auto) i--; go(Math.max(0, i), true); if (!cap.hidden) { line = capLines(BEATS[cur]).length - 1; capShow(); }
+}
 
 function tick(dt) {
   const b = BEATS[cur]; if (!b) return; T += dt; prevT = bt; bt += dt;
   SCENES[b.s].run?.(b.k, bt); els.draw(T, dt); motes.draw(T, dt);
-  if (b.auto && bt >= b.auto && !PDF) next();
+  cap.classList.toggle('wait', bt < (SCENES[b.s].say ?? 0));   // its moment is still to come
+  if (b.auto && bt >= b.auto && !PDF) { go(cur + 1); landed = true; }
 }
 let last = performance.now(), clock0 = 0;
 function frame(now) { const dt = Math.min(0.1, (now - last) / 1000); last = now; if (!paused) tick(dt); if (clock0) { const s = Math.floor((now - clock0) / 1000); $('#clock').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; } requestAnimationFrame(frame); }
@@ -329,8 +336,8 @@ function fill() {
   $('#nx').innerHTML = CONTENT.next.map(n => `<li><b>${esc(n.issue)}</b><i></i><span>${esc(n.plan)}</span></li>`).join('');
 }
 $('.bk-room').innerHTML = ART.classroom(); $$('.fig').forEach(e => { e.innerHTML = ART.three[e.dataset.art]; });
-const fit = () => document.documentElement.style.setProperty('--scale', Math.min(innerWidth / 1600, innerHeight / 900));
-addEventListener('resize', fit); fit(); fill();
+const fit = () => document.documentElement.style.setProperty('--scale', Math.min(innerWidth / 1600, (innerHeight - cap.offsetHeight) / 900));
+addEventListener('resize', () => { fit(); if (cur >= 0) capShow(); }); fit(); fill();
 
 /* ───────── the presenter ───────── */
 const menu = $('#menu');
@@ -338,12 +345,12 @@ const ACT = {
   next, prev: back, restart: () => { menu.close(); go(0, true); clock0 = 0; $('#clock').textContent = '0:00'; },
   pause: () => { paused = !paused; $('[data-do=pause]').textContent = paused ? '続ける' : '一時停止'; if (Sound.ac) paused ? Sound.ac.suspend() : Sound.ac.resume(); },
   sound: () => { Sound.mute(!Sound.muted); $('[data-do=sound]').textContent = Sound.muted ? '音を出す' : '音を切る'; },
-  script: () => { $('#script').hidden = !$('#script').hidden; const b = BEATS[cur]; scriptShow(b, SCENES[b.s]); },
+  cap: () => { cap.hidden = !cap.hidden; body.classList.toggle('cap', !cap.hidden); line = 0; fit(); capShow(); },
   menu: () => { if (menu.open) return menu.close(); $('#inRoom').value = saved('room') || CONTENT.room || ''; $('#inReq').value = saved('req'); $('#inN').value = saved('n'); poll(); menu.showModal(); },
   full: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(),
   blank: () => body.classList.toggle('blank'),
 };
-const KEYS = { ArrowRight: 'next', ' ': 'next', PageDown: 'next', Enter: 'next', ArrowLeft: 'prev', PageUp: 'prev', Backspace: 'prev', m: 'pause', s: 'sound', p: 'script', o: 'menu', f: 'full', b: 'blank', Home: 'restart' };
+const KEYS = { ArrowRight: 'next', ' ': 'next', PageDown: 'next', Enter: 'next', ArrowLeft: 'prev', PageUp: 'prev', Backspace: 'prev', m: 'pause', s: 'sound', p: 'cap', o: 'menu', f: 'full', b: 'blank', Home: 'restart' };
 function keys(e) {
   if (menu.open || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target.tagName)) return;
   const a = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (!a || (e.repeat && a !== 'next')) return;

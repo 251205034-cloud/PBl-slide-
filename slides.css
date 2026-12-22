@@ -250,29 +250,24 @@ body.near:not(.show) #bar { opacity: 1; pointer-events: auto; }
 button { font: inherit; cursor: pointer; }
 #bar button { border: 1px solid #5a666e; border-radius: 5px; background: none; color: inherit; padding: 7px 11px; white-space: nowrap; }
 #bar button:hover { background: #35434c; }
-#script { position: fixed; z-index: 95; right: 18px; top: 18px; bottom: 18px; width: min(620px, 92vw); overflow: auto; background: #fffbf2; border: 1px solid #9ca6a9; border-radius: 10px; padding: 24px 28px; }
-#script header, #menu header { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
-#script header { position: sticky; top: -24px; z-index: 1; margin: -24px -28px 0; padding: 20px 28px 10px; background: #fffbf2; }
-#script h2, #menu h2 { font-size: 22px; font-weight: 800; }
-.bk { padding: 12px 14px 12px 18px; border-left: 6px solid transparent; }
-.bk p { display: grid; grid-template-columns: 34px 30px 1fr; gap: 8px; margin: 0 0 8px; font-size: 16px; line-height: 1.65; }
-.bk small { font-size: 11px; line-height: 2.4; color: #a09a8c; white-space: nowrap; }
-.who { align-self: start; margin-top: 2px; min-width: 24px; justify-self: start; padding: 0 6px; border-radius: 4px; color: #fff; font-size: 13px; line-height: 22px; text-align: center; white-space: nowrap; }
-.wA { background: #2f6f9f; } .wB { background: #c9531f; }
-.bk em { margin-left: 6px; padding: 1px 5px; border: 1px solid #b99b6c; border-radius: 3px; font-size: 11px; font-style: normal; color: #8e6c47; vertical-align: middle; }
-.bk .act, .bk .note { font-size: 14px; color: #6d6a60; }
-.bk .cue { display: block; margin-left: 80px; font-size: 14px; font-weight: 700; color: #6d6a60; }
-.bk.done { opacity: .38; }
-.bk.now { border-left-color: #c9531f; background: #fff; }
-.bk.now .say { font-size: 24px; font-weight: 700; line-height: 1.6; margin-bottom: 14px; }
-.bk.now .say small { line-height: 38px; } .bk.now .who { margin-top: 7px; }
-.bk.now .act, .bk.now .cue { font-size: 16px; font-weight: 700; color: #8a3a12; }
-.bk.after { margin-top: 10px; border-top: 1px dashed #c9c2b2; }
-.bk.after h3 { margin: 4px 0 8px; font-size: 14px; font-weight: 700; color: #6d6a60; }
-.warn { font-size: 13px; color: #8e6c47; margin: 10px 0 14px; }
+/* the subtitles: a strip under the slide, which moves up to make room, so that they never lie on the picture */
+#cap { position: fixed; z-index: 40; left: 0; right: 0; bottom: 0; height: clamp(92px, 17vh, 230px); overflow: hidden; display: flex; flex-direction: column; justify-content: center; gap: .3em; padding: 0 4vw; background: #000; color: #fff; text-align: center; font-size: calc(clamp(17px, min(4.1vh, 2.5vw), 48px) * var(--k, 1)); }
+#cap[hidden] { display: none; }
+.cap-t { font-weight: 700; line-height: 1.42; text-wrap: balance; word-break: auto-phrase; }
+.cap-t b { display: inline-block; margin-right: .55em; padding: 0 .42em; border-radius: .18em; font-size: .72em; line-height: 1.5; vertical-align: .1em; }
+.cap-t b:empty { display: none; }
+.cap-t .wA { background: #2f7fb0; } .cap-t .wB { background: #d55f28; }
+.cap-n { min-height: 1.5em; font-size: .5em; line-height: 1.5; color: #c9c5b8; }
+.cap-n em { margin-left: 1em; padding: 0 .4em; border: 1px solid #8d8878; border-radius: 3px; font-style: normal; }
+#cap.mute .cap-t { display: none; } #cap.mute .cap-n { font-size: .72em; }
+#cap.wait .cap-t { opacity: .42; }
+body.cap #stage { top: calc((100% - clamp(92px, 17vh, 230px)) / 2); }
+body.cap #bar { bottom: calc(clamp(92px, 17vh, 230px) + 10px); }
+#menu header { display: flex; justify-content: space-between; align-items: center; gap: 20px; }
+#menu h2 { font-size: 22px; font-weight: 800; }
 #menu { width: min(860px, 94vw); max-height: 90vh; border: 1px solid #9ca6a9; border-radius: 12px; padding: 26px 28px; background: #fffdf7; color: var(--ink); }
 #menu::backdrop { background: rgba(0, 0, 0, .7); }
-#menu button, #script button { border: 1px solid #b7bcba; border-radius: 6px; background: #fff; padding: 8px 14px; font-size: 14px; color: var(--ink); }
+#menu button { border: 1px solid #b7bcba; border-radius: 6px; background: #fff; padding: 8px 14px; font-size: 14px; color: var(--ink); }
 .set { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 18px 0 8px; }
 .set label { font-size: 13px; font-weight: 700; } .set input { display: block; width: 100%; margin-top: 7px; padding: 10px; font: 16px var(--sans); border: 1px solid #abb1af; border-radius: 6px; }
 .info { font-size: 14px; line-height: 1.8; color: #56676e; margin: 10px 0; } .rowb { display: flex; gap: 10px; margin-bottom: 16px; }
