@@ -63,15 +63,32 @@ function openApp(id, view) {
 }
 function appMode(m) { try { $('#app').contentWindow.eval(`typeof setMode === 'function' && setMode('${m}')`); } catch (e) { console.warn('slides: the app is not ready', e); } }
 
+/* a finger on the app in one of the phones: finding what is on its screen, moving there, pressing. x and y are the phone's */
+function Hand(dot, id) {
+  let x = 460, y = 800, x0 = 0, y0 = 0; const frame = $(id);
+  const H = {
+    o: 0, ring: 1, doc: () => frame.contentDocument,
+    run: s => { try { return frame.contentWindow.eval(s); } catch (e) { return null; } },
+    box: e => { const r = e?.getBoundingClientRect(); return r?.width ? { e, x: r.left + r.width / 2 + 10, y: r.top + r.height / 2 + 10, w: r.width } : null; },
+    find: s => H.box(H.doc()?.querySelector(s)),
+    put: p => { x = p.x; y = p.y; },
+    go: (t, p, a, b) => { if (at(a) || t === 0) { x0 = x; y0 = y; } const m = ioE(seg(t, a, b)); if (p) { x = lerp(x0, p.x, m); y = lerp(y0, p.y, m); } },
+    tap: (t, a, f) => { if (at(a)) { Sound.play('tick'); f?.(); if (document.activeElement === frame) stage.focus({ preventScroll: true }); } if (t >= a && t < a + 0.5) H.ring = seg(t, a, a + 0.5); },
+    // one press after another: [when, where, what it does]
+    path: (t, list) => { list.forEach(([a, to, f], i) => { const s = i ? list[i - 1][0] + 0.3 : 0; if (t >= s && t <= a) H.go(t, to(), s, a - 0.12); H.tap(t, a, f); }); const end = list.at(-1)[0]; H.o = seg(t, 0, 0.3) * (1 - seg(t, end + 0.5, end + 0.9)); },
+    draw: () => { dot.style.opacity = H.o; dot.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) scale(${H.ring < 0.4 ? 0.86 : 1})`; dot.style.setProperty('--ring', H.ring < 1 ? (1 - H.ring).toFixed(2) : 0); dot.style.setProperty('--grow', (1 + H.ring * 0.9).toFixed(2)); H.o = 0; H.ring = 1; },
+  };
+  return H;
+}
+const glide = (e, ms) => { e.style.willChange = 'transform'; clearTimeout(e.t); e.t = setTimeout(() => { e.style.willChange = ''; }, ms); };   // smooth while it moves, sharp once it stands
+
 /* ───────── 09 the presenter's vote, done for them: a finger on the real app picks a seat by the board, pulls the circle to
    あつい and presses 投票する. The app does everything it does for a hand, except that this vote is not sent: the deck is a
    public page, and whoever turned to this slide, or rehearsed it, would be voting in the real count ───────── */
-const finger = $('#finger'), appDo = s => { try { return $('#app').contentWindow.eval(s); } catch (e) { return null; } };
-let fromX = 0, fromY = 0, fingerX = 460, fingerY = 800;
-const inApp = s => { const e = $('#app').contentDocument?.querySelector(s), r = e?.getBoundingClientRect(); return r?.width ? { e, x: r.left + r.width / 2 + 10, y: r.top + r.height / 2 + 10, w: r.width } : null; };
+const hand = Hand($('#finger'), '#app'), appDo = hand.run;
 function demoSeat() {   // the front row, a little left of the middle
-  const z = $$('#rmZones .zone', $('#app').contentDocument).map(e => ({ e, r: e.getBoundingClientRect() })), top = Math.min(...z.map(a => a.r.top)), row = z.filter(a => a.r.top < top + 8).sort((a, b) => a.r.left - b.r.left);
-  const { e, r } = row[Math.floor((row.length - 1) / 2)]; return { e, x: r.left + r.width / 2 + 10, y: r.top + r.height / 2 + 10 };
+  const z = $$('#rmZones .zone', hand.doc()).map(e => ({ e, r: e.getBoundingClientRect() })), top = Math.min(...z.map(a => a.r.top)), row = z.filter(a => a.r.top < top + 8).sort((a, b) => a.r.left - b.r.left);
+  return hand.box(row[Math.floor((row.length - 1) / 2)].e);
 }
 function demoVote() {   // 投票する, with the one call that would send it left out
   appDo(`if (roomEl.classList.contains('asking')) { const send = api.vote; api.vote = async () => null; try { document.querySelector('#rmAskYes').click(); } finally { api.vote = send; } }`); stage.focus({ preventScroll: true });
@@ -79,19 +96,66 @@ function demoVote() {   // 投票する, with the one call that would send it le
 const demoAsk = () => { appDo(`trackEl.classList.remove('dragging'); { const no = liveVoteRefused; liveVoteRefused = () => false; try { askVote(); } finally { liveVoteRefused = no; } }`); stage.focus({ preventScroll: true }); };   // rehearsed out of hours, it still shows the vote
 const demoReset = () => appDo('askHide(); delete SEATS[keyOf(ROOM)]; delete VOTES[keyOf(ROOM)]; LV = LV_MID; roomUpdate(); 1');
 function demo(k, t) {
-  let o = 0, ring = 1; const go = (p, a, b) => { if (at(a) || t === 0) { fromX = fingerX; fromY = fingerY; } const m = ioE(seg(t, a, b)); fingerX = lerp(fromX, p.x, m); fingerY = lerp(fromY, p.y, m); };
-  const tap = (a, f) => { if (at(a)) { Sound.play('tick'); f(); } if (t >= a && t < a + 0.5) ring = seg(t, a, a + 0.5); };
+  const H = hand;
   if (!PDF && (k === 1 || k === 2) && appDo('typeof askVote') === 'function' && appDo('ROOM && zonesEl.children.length')) {
-    if (k === 1) { if (t === 0) { fingerX = 330; fingerY = 640; } go(demoSeat(), 0.1, 0.95); o = seg(t, 0, 0.3); tap(1.05, () => demoSeat().e.click()); }
+    if (k === 1) { if (t === 0) H.put({ x: 330, y: 640 }); H.go(t, demoSeat(), 0.1, 0.95); H.o = seg(t, 0, 0.3); H.tap(t, 1.05, () => demoSeat().e.click()); }
     else {
-      const tr = inApp('#rmTrack'), lv = 3 - Math.round(3 * ioE(seg(t, 1.05, 1.85))), knob = { x: tr.x - tr.w * 3 / 7 * ioE(seg(t, 1.05, 1.85)), y: tr.y }; o = 1 - seg(t, 3.5, 3.9);
+      const tr = H.find('#rmTrack'), m = ioE(seg(t, 1.05, 1.85)), knob = { x: tr.x - tr.w * 3 / 7 * m, y: tr.y }; H.o = 1 - seg(t, 3.5, 3.9);
       if (t === 0 && appDo('seatOf()') < 0) demoSeat().e.click();
-      if (t < 1.05) go(knob, 0, 0.8); else if (t < 2.4) { fingerX = knob.x; fingerY = knob.y; }
-      tap(0.9, () => appDo(`trackEl.classList.add('dragging')`)); if (t > 1.05 && t < 2.1) appDo(`setLv(${lv})`); if (at(2.05)) { appDo('setLv(0)'); demoAsk(); }
-      const yes = t >= 2.4 && inApp('#rmAskYes'); if (yes) go(yes, 2.4, 3); tap(3.15, demoVote);
+      if (t < 1.05) H.go(t, knob, 0, 0.8); else if (t < 2.4) H.put(knob);
+      H.tap(t, 0.9, () => appDo(`trackEl.classList.add('dragging')`)); if (t > 1.05 && t < 2.1) appDo(`setLv(${3 - Math.round(3 * m)})`); if (at(2.05)) { appDo('setLv(0)'); demoAsk(); }
+      const yes = t >= 2.4 && H.find('#rmAskYes'); if (yes) H.go(t, yes, 2.4, 3); H.tap(t, 3.15, demoVote);
     }
   }
-  finger.style.opacity = o; finger.style.transform = `translate(${fingerX.toFixed(1)}px,${fingerY.toFixed(1)}px) scale(${ring < 0.4 ? 0.86 : 1})`; finger.style.setProperty('--ring', ring < 1 ? (1 - ring).toFixed(2) : 0); finger.style.setProperty('--grow', (1 + ring * 0.9).toFixed(2));
+  H.draw();
+}
+
+/* ───────── 14 what the app does with a vote (act 5): the finger goes round ホーム, 空き教室リサーチ and 今日の時間割 on the
+   real app. It never votes. A step first puts the app where the step before leaves it, so → at any moment, going back
+   and jumping in all show the same; the words beside the phone are read from the app's own screen ───────── */
+const guide = Hand($('#finger2'), '#app2');
+const TO_HOME = `ttClose(); if (OPEN) setOpen(OPEN); showView('home');`, RAIL_TAP = id => () => guide.run(`onRailTap(RAIL.find(i => i.id === '${id}'))`);
+const SR_PICK = `([...srDock.children].find(b => b.textContent === 'どこでも') ?? srDock.children[0])`;
+// the class to look at: the next one that has votes to show, or else the latest that has (not in this room, whose map has been seen)
+const TT_CLASS = `(() => { const has = c => predictions.some(x => x.p === c.p && Number.isFinite(x.score)), late = [...MY_CLASSES].reverse(); return MY_CLASSES.find(c => c.p > NOW_P && has(c)) ?? late.find(c => has(c) && c.room !== '${roomNow()}') ?? late.find(has) ?? late[0]; })()`;
+const LEAVES = {   // how each step leaves the app; the others leave it at ホーム
+  3: `ttClose(); showView('home'); if (OPEN !== 'a') setOpen('a');`,
+  4: `ttClose(); showView('home'); if (OPEN !== 'b') setOpen('b');`,
+  5: `ttClose(); if (OPEN) setOpen(OPEN); showView('search'); for (let i = 0; i < 3 && !('b' in SR); i++) ${SR_PICK}?.click();`,
+  6: `ttClose(); if (!(VIEW === 'room' && ROOM.tt)) { const c = ${TT_CLASS}; roomShow({ ...c, tt: true }, 'heat'); showView('room'); }`,
+};
+const press = s => [() => guide.find(s), () => guide.find(s)?.e.click()], pickOne = [() => guide.box(guide.run(SR_PICK)), () => guide.run(`${SR_PICK}?.click()`)];
+const classRow = () => `.tt-row[data-p="${guide.run(TT_CLASS + '.p')}"]`;
+const PATHS = {   // the finger: when it presses, where, and what that does
+  2: [[1.3, () => { const c = guide.find('#cloud'); return c && { x: c.x + c.w * 0.4, y: c.y + 30 }; }]],
+  3: [[1.1, ...press('#bandList .rk-b')]],
+  4: [[0.9, ...press('#rkClose')], [2.2, ...press('#panelList .rk-b')]],
+  5: [[0.9, () => guide.find('#rail-search'), RAIL_TAP('search')], [2.2, ...pickOne], [3.4, ...pickOne], [4.6, ...pickOne]],
+  6: [[0.9, () => guide.find('#rail-room'), RAIL_TAP('room')], [2.6, () => guide.find(classRow()), () => guide.find(classRow())?.e.click()]],
+  7: [[0.9, () => guide.find('#rail-home'), RAIL_TAP('home')]],
+};
+let tourAt = -1, tourLate = false;
+function tour(k, t) {
+  if (t === 0) tourAt = -1;
+  if (!PDF && k > 0 && tourAt !== k) {
+    if (guide.run(`typeof setOpen === 'function' && !!VIEW && ${k !== 6 || t > 3 || 'predictions.length > 0'}`) === true) {
+      tourAt = k; tourLate = t > 0.3;   // the app came late: straight to how the step ends
+      guide.run(LEAVES[tourLate ? k : k - 1] ?? TO_HOME); if (k === 5 && !tourLate) guide.run(`if ('p' in SR) srStart(true)`);
+    } else { const im = guide.doc()?.querySelector('body > img'); if (im) { tourAt = k; tourLate = true; im.src = `img/${LEAVES[k] ? 'tour' + k : 'home'}.webp`; } }   // no connection: the photographs
+  }
+  if (tourAt === k && !tourLate && PATHS[k]) guide.path(t, PATHS[k]);
+  guide.draw(); if (!PDF && k > 1 && (t === 0 || Math.floor(t * 5) !== Math.floor(prevT * 5))) tourWords(k);
+}
+function tourWords(k) {
+  const d = guide.doc(), all = s => d ? $$(s, d).map(e => esc(e.textContent.trim())) : [], tx = s => all(s)[0] ?? '', on = guide.run('VIEW');
+  const put = (id, html) => { const e = $(id); if (e.was !== html) e.innerHTML = e.was = html; };
+  const top1 = (rows, what) => !rows ? '' : rows[0]?.[1]?.endsWith('%') ? `<small>いま、いちばん満足度が高い${what}</small><div class="top1"><b>${esc(rows[0][0])}</b><i>${esc(rows[0][1])}</i></div>` : '<small>3票集まると、順位がつく</small>';
+  if (k === 2) { const n = guide.run('SATISFACTION'); put('#lv2', n != null ? `<b>${n}%</b>` : on ? '<small>3票集まると、数字が出る</small>' : ''); }
+  if (k === 3) { const r = all('#bandList .rk-t'), v = all('#bandList .rk-v'); put('#lv3', on ? top1(r.length ? [[r[0], v[0]]] : [], '教室') : ''); }
+  if (k === 4) put('#lv4', top1(guide.run('RANK_B'), '棟'));
+  if (k === 5) { const a = all('.sr-u'), r = all('.sr-card .sr-room').slice(0, 3); put('#lv5', on ? `<dl class="qa">${['いつ使う？', '暑いのと寒いの、どっちが苦手？', 'どのあたりがいい？'].map((q, i) => `<dt>${q}</dt><dd>${a[i] ?? ''}</dd>`).join('')}</dl>${r.length ? `<small>授業の予定がない教室</small><div class="found">${r.map(x => `<span>${x}</span>`).join('')}</div>` : ''}` : ''); }
+  if (k === 6) put('#lv6', on === 'room' ? `<small>${tx('#rmWhen')}</small><div class="top1"><b>${tx('#rmName')}</b></div><p class="say">${tx('#talkMain')}</p><small>いまの時間割は、見本のデータ</small>` : '');
+  if (k === 7) { put('#lv7a', tx('#fitM') && `<b>${tx('#fitM')}</b><small>${tx('#fitS')}</small>`); put('#lv7b', tx('#wxM') && `<b>${tx('#wxM')}</b><small>${tx('#wxNow b')}　${tx('#wxNum')}</small>`); }
 }
 
 /* ───────── 03 the digest ───────── */
@@ -231,7 +295,7 @@ function solve(t) {
 function oneVote(k, t) {
   const el = $('.one'), up = outE(seg(t, 0, 2)), go = inE(seg(t, 0, 0.6));
   if (k === 0) show(el, up, `translate(${Math.sin(t * 0.8) * 14}px,${(1 - up) * 420 + Math.sin(t * 1.3) * 9}px) scale(${1 + 0.09 * Math.sin(t * 2.6)})`);
-  else show(el, 1 - seg(t, 0.5, 1.0), `scale(${lerp(1, 2.6, go)})`);
+  else show(el, k > 1 ? 0 : 1 - seg(t, 0.5, 1.0), `scale(${lerp(1, 2.6, go)})`);
 }
 
 /* ───────── 15・16 the system: one picture throughout. A step leaves what is being talked about and pales the rest.
@@ -285,9 +349,10 @@ const SCENES = {
   6: { n: 1, auto: { 0: 7.35 }, run: (k, t) => bag(t) },
   7: { n: 1 },
   8: { n: 6, auto: { 5: 3.15 }, run: ask, enter: k => { if (k === 2) { Sound.play('flame'); Sound.play('boom'); Sound.loop('fire', true, 0.34); } if (k === 3) { U.tf = T; Sound.cut(); Sound.play('freeze'); Sound.loop('wind', true, 0.05); } if (k === 4) Sound.play('crack'); if (k === 5) Sound.quiet(); } },
-  9: { n: 5, run: demo, enter: k => { if (k < 2) demoReset(); if (k > 2) demoVote(); appMode(k === 4 ? 'heat' : 'vote'); const d = $('#dev'); d.style.willChange = 'transform'; clearTimeout(d.t); d.t = setTimeout(() => { d.style.willChange = ''; }, 1350); } },
+  9: { n: 5, run: demo, enter: k => { if (k < 2) demoReset(); if (k > 2) demoVote(); appMode(k === 4 ? 'heat' : 'vote'); glide($('#dev'), 1350); } },
   10: { n: 2 }, 11: { n: 4 }, 12: { n: 1, run: (k, t) => solve(t) }, 13: { n: 5 },
-  14: { n: 2, run: oneVote }, 15: { n: 5, enter: k => spot(`15.${k}`) }, 16: { n: 4, enter: k => spot(`16.${k}`) }, 17: { n: 1 }, 18: { n: 2 }, 19: { n: 1 },
+  14: { n: 8, run: (k, t) => { oneVote(k, t); tour(k, t); }, enter: k => { const s = $('#s-one'); s.dataset.goal = k < 2 ? 0 : k < 3 ? 1 : k < 6 ? 2 : 3; $$('.ft', s).forEach(e => e.classList.toggle('now', +e.dataset.k === k)); if (k) glide($('#dev2'), k === 7 ? 2500 : 1500); } },
+  15: { n: 5, enter: k => spot(`15.${k}`) }, 16: { n: 4, enter: k => spot(`16.${k}`) }, 17: { n: 1 }, 18: { n: 2 }, 19: { n: 1 },
   20: { n: 3, loop: ['drone', 0.07], run: again },
   21: { n: 1, loop: ['drone', 0.07], run: (k, t) => count(t), enter: () => { countTo = people(); const has = countTo != null; $('#cntN').textContent = has ? '0' : ''; $('#cntU').innerHTML = has ? '名' : todo('教室を決めると、当日の人数が出る'); motes.clear(); if (has) motes.points(Math.min(countTo, 240)); } },
   22: { n: 3, loop: ['drone', 0.09], run: vow },
@@ -402,7 +467,7 @@ if (!PDF) {
 
 /* ───────── the PDF: one still for each thing the talk shows ───────── */
 const STILLS = [[1, 0, 1], [2, 0, 1], [3, 0, 3.95], [3, 0, 7.4], [3, 0, 10.4], [5, 0, 4.5], [6, 0, 2.75], [6, 0, 5.95], [7, 0, 0.1], [8, 2, 1.6], [8, 3, 0.75], [8, 4, 1.5], [8, 5, 1.35], [9, 0, 1], [9, 4, 1], [10, 1, 2], [11, 3, 2], [12, 0, 5], [13, 3, 2], [13, 4, 2],
-  [14, 0, 2], [15, 0, 2], [17, 0, 2], [18, 1, 2], [19, 0, 2], [20, 1, 2.5], [21, 0, 5], [22, 1, 4], [22, 2, 4], [23, 1, 3], [24, 0, 3]];
+  [14, 0, 2], [14, 2, 2], [14, 3, 2], [14, 4, 2], [14, 5, 2], [14, 6, 2], [14, 7, 3], [15, 0, 2], [17, 0, 2], [18, 1, 2], [19, 0, 2], [20, 1, 2.5], [21, 0, 5], [22, 1, 4], [22, 2, 4], [23, 1, 3], [24, 0, 3]];
 function still(s, k, t) { go(beatOf(s, k), true); if (s === 8 && k > 3) U.tf = T; const n = Math.max(1, Math.round(t * 30)); for (let i = 0; i < n; i++) { T += t / n; prevT = bt; bt += t / n; SCENES[s].run?.(k, bt); motes.draw(T, t / n); } els.draw(T, 0); }
 function pages() {
   const out = document.createElement('div'); out.id = 'pages'; els.size(1600, 900); stage.classList.add('reset'); $('#liveN').textContent = people() ?? '—';
@@ -410,7 +475,7 @@ function pages() {
     still(s, k, t); const page = document.createElement('div'); page.className = 'page';
     const sec = secOf(s), copy = sec.cloneNode(true), src = $$('canvas', sec);
     $$('canvas', copy).forEach((c, i) => c.getContext('2d').drawImage(src[i], 0, 0));
-    $$('iframe', copy).forEach(f => { const im = new Image(); im.src = `img/${f.id === 'app2' ? 'home' : k === 4 ? 'heat' : 'vote'}.webp`; im.className = 'app-still'; f.replaceWith(im); });
+    $$('iframe', copy).forEach(f => { const im = new Image(); im.src = `img/${f.id === 'app2' ? (LEAVES[k] ? 'tour' + k : 'home') : k === 4 ? 'heat' : 'vote'}.webp`; im.className = 'app-still'; f.replaceWith(im); });
     if (sec.matches('.film') && (els.on || motes.list.length)) {   // the flames and lights, as one photograph
       const d = document.createElement('canvas'), c = d.getContext('2d'); d.width = 1600; d.height = 900; c.fillStyle = '#050608'; c.fillRect(0, 0, 1600, 900);
       if (els.on) c.drawImage(els.cv, -40, -22.5, 1680, 945); c.drawImage(motes.cv, 0, 0); const im = new Image(); im.src = d.toDataURL('image/jpeg', 0.9); im.className = 'fx-still'; page.append(im);
