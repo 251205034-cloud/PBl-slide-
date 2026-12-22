@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>PBL概論 最終発表｜T1 瀬戸内レモンシュー</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;800;900&family=Shippori+Mincho+B1:wght@600;800&display=swap">
+<link rel="stylesheet" href="slides.css">
+<!-- PBL概論 最終発表。→ / Space で進む、← で戻る、F 全画面、P 台本、O 設定、S 音、M 一時停止、B 暗転、Home 最初から。
+     中身で未定の所は content.js、台本は script.js、進み方と動きは slides.js、炎・氷・音は fx.js、絵は art.js -->
+
+<main id="stage" tabindex="0" data-s="1" aria-label="PBL概論 最終発表">
+  <div id="shake">
+    <canvas id="elements" aria-hidden="true"></canvas>
+    <canvas id="motes" width="1600" height="900" aria-hidden="true"></canvas>
+
+    <!-- 01・24 -->
+    <section class="sc paper" data-s="1 24" id="s-intro">
+      <div class="intro-meta">名城大学 <span>PBL概論</span></div>
+      <div class="intro-team"><p>T1</p><h1>瀬戸内レモンシュー</h1></div>
+      <p class="intro-thanks">ご清聴ありがとうございました。</p>
+    </section>
+
+    <!-- 02 問いかけ -->
+    <section class="sc paper" data-s="2" id="s-remember"><h1>覚えていますか？</h1></section>
+
+    <!-- 03 中間発表ダイジェスト -->
+    <section class="sc film" data-s="3" id="s-digest" aria-label="中間発表ダイジェスト">
+      <div id="swarm" aria-hidden="true"></div>
+      <div id="complaints"></div>
+      <h2 id="dg-title">名城大学の<br><span>温度環境問題</span></h2>
+      <h2 id="dg-decl">学生運動を<br>起こします！</h2>
+    </section>
+
+    <section class="sc film" data-s="4"></section>
+
+    <!-- 05 -->
+    <section class="sc film" data-s="5"><h1 class="film-title" id="t-you">あなたと共に。</h1></section>
+
+    <!-- 06 参加準備 -->
+    <section class="sc paper" data-s="6" id="s-bag" aria-label="バッグからスマートフォンを取り出す">
+      <div class="bag-shadow"></div>
+      <div id="bagB"></div>
+      <div id="ph3" class="ph3"><div class="ph3-in">
+        <i class="ph3-back"></i>
+        <div class="ph3-face"><div class="ph3-screen">
+          <div class="cam"><div class="cam-qr"></div><b class="br tl"></b><b class="br tr"></b><b class="br bl"></b><b class="br bb"></b><i class="shutter"></i></div>
+          </div></div>
+      </div></div>
+      <div id="bagF"></div>
+    </section>
+
+    <!-- 07 QR -->
+    <section class="sc white" data-s="7" id="s-qr"><div id="qr"></div></section>
+
+    <!-- 08 究極の問い -->
+    <section class="sc film" data-s="8" id="s-ask">
+      <div class="pulse"></div>
+      <h2 class="cry hot"><span><span class="flame">暑い。</span><span class="frost" aria-hidden="true">暑い。</span></span></h2>
+      <canvas id="shards" width="1600" height="900" aria-hidden="true"></canvas>
+      <h2 class="cry cold"><span>寒い。</span></h2>
+      <div class="flash"></div>
+    </section>
+
+    <!-- 09 ライブ投票：実際のアプリ -->
+    <section class="sc paper" data-s="9" id="s-live" aria-label="ライブ投票">
+      <div class="live-count"><p>この教室に届いた声</p><div><b id="liveN">0</b><span>票</span></div></div>
+      <div class="device" id="dev"><iframe id="app" title="居心地図（実際のアプリ）"></iframe></div>
+    </section>
+
+    <!-- 10 開発背景 -->
+    <section class="sc paper" data-s="10" id="s-back">
+      <div class="bk-text">
+        <h1>教室の温度を<br>調整するシステム<br>についての提案</h1>
+        <div class="bk-req"><span>依頼チーム</span><b id="reqName">T3</b></div>
+        <blockquote id="reqQuote"></blockquote>
+      </div>
+      <div class="bk-room"></div>
+    </section>
+
+    <!-- 11・13 課題 → ゴール（同じ3つの列が変わる） -->
+    <section class="sc paper" data-s="11 13" id="s-three">
+      <h1 class="head"><span class="h-a">解決すべき、3つの課題</span><span class="h-b">目指す、3つのゴール</span></h1>
+      <div class="cols">
+        <article class="col"><div class="fig" data-art="say"></div><b class="no">01</b>
+          <div class="swap"><div class="a"><h2>伝えられない</h2><p>暑さ・寒さを伝える手段がない</p></div><div class="b"><h2>伝える・知る</h2><p>暑さ・寒さを手軽に伝え、<br>周囲の体感を知る</p></div></div></article>
+        <article class="col"><div class="fig" data-art="where"></div><b class="no">02</b>
+          <div class="swap"><div class="a"><h2>分からない</h2><p>自分に合う場所が見つからない</p></div><div class="b"><h2>自分で選ぶ</h2><p>集中しやすい環境や場所を<br>学生自身が見つける</p></div></div></article>
+        <article class="col"><div class="fig" data-art="prepare"></div><b class="no">03</b>
+          <div class="swap"><div class="a"><h2>備えられない</h2><p>事前に温度の対策ができない</p></div><div class="b"><h2>事前に備える</h2><p>暑さ・寒さを予測し、<br>行く前に準備できる</p></div></div></article>
+      </div>
+      <p class="vow">学生自身で、学習環境を守る。</p>
+    </section>
+
+    <!-- 12 解決策 -->
+    <section class="sc paper" data-s="12" id="s-solve">
+      <h1><span>体感を集め、</span><span>可視化し、</span><span>共有する。</span></h1>
+      <div class="trio">
+        <figure class="shot sh-l"><img src="img/vote.webp" alt="投票の画面"><figcaption>投票する</figcaption></figure>
+        <figure class="shot sh-r"><img src="img/home.webp" alt="学内の満足度とランキングの画面"><figcaption>教室をくらべる</figcaption></figure>
+        <figure class="shot sh-c"><div class="shot-in"><img src="img/heat.webp" alt="教室のヒートマップの画面"><canvas id="cover" width="390" height="800"></canvas></div><figcaption>教室の地図になる</figcaption></figure>
+      </div>
+      <canvas id="gather" width="1600" height="900" aria-hidden="true"></canvas>
+    </section>
+
+    <!-- 14 一票の行方 -->
+    <section class="sc film" data-s="14" id="s-one">
+      <div class="device" id="dev2"><iframe id="app2" title="居心地図のホーム（実際のアプリ）"></iframe></div>
+      <div class="one"></div>
+    </section>
+
+    <!-- 15・16 システム構成と使用技術：この図1枚のまま、話している所だけを残す -->
+    <section class="sc white paper" data-s="15 16" id="s-sys"><img src="img/system.webp" alt="システム構成図：学生のスマートフォンから、GitHub Pages で公開した学生向け画面（HTML・CSS・JavaScript、supabase-js）を開き、Supabase の Realtime、Database Functions、PostgreSQL、Edge Functions とやりとりする。天気は Open-Meteo から取る"><svg id="spot" viewBox="0 0 2000 1125" aria-hidden="true"></svg></section>
+
+    <!-- 17 検証 -->
+    <section class="sc paper" data-s="17" id="s-review">
+      <p class="label">検証と評価</p>
+      <h1 class="head">3つのゴールは、達成できたか。</h1>
+      <div class="rv-who"><div class="rv-n" id="rvN"></div><p id="rvWho"></p><p id="rvHow"></p></div>
+      <div class="rv-goals" id="rvGoals"></div>
+      <blockquote class="rv-voice" id="rvVoice"></blockquote>
+    </section>
+
+    <!-- 18 フィードバック -->
+    <section class="sc paper" data-s="18" id="s-feed">
+      <p class="label">フィードバックへの対応</p>
+      <h1 class="head" id="fbSaid"></h1>
+      <div class="ba"><figure class="ba-b"><figcaption>BEFORE</figcaption><div id="fbB"></div><p id="fbBn"></p></figure><figure class="ba-a"><figcaption>AFTER</figcaption><div id="fbA"></div><p id="fbAn"></p></figure></div>
+    </section>
+
+    <!-- 19 今後の課題 -->
+    <section class="sc paper" data-s="19" id="s-next">
+      <p class="label">今後の課題</p>
+      <h1 class="head">もっと、使えるものに。</h1>
+      <ol class="nx" id="nx"></ol>
+    </section>
+
+    <!-- 20〜23 最終幕 -->
+    <section class="sc film" data-s="20" id="s-again"><h2>学生運動を<br>起こします。</h2></section>
+    <section class="sc film" data-s="21" id="s-count"><p id="cntL">本日の学生運動参加者</p><div class="cnt"><b id="cntN">0</b><span id="cntU">名</span></div></section>
+    <section class="sc film" data-s="22"><h1 class="film-title" id="t-vote"><span class="keep">あなた</span><span class="turn"><span class="was">と共に。</span><span class="now">の一票で。</span></span></h1></section>
+    <section class="sc film" data-s="23" id="s-reiwa">
+      <i class="beam r"></i><i class="beam b"></i>
+      <p class="rw-s">座ったままでも参加できる、</p><h1 class="rw-l">令和の学生運動。</h1><p class="rw-e">まずは、<span>温度</span>から。</p>
+    </section>
+  </div>
+  <div id="veil" aria-hidden="true"></div>
+</main>
+
+<nav id="bar" aria-label="発表の操作"><button data-do="prev">←</button><button data-do="next">次へ →</button><span id="barName"></span><i></i><span id="clock">0:00</span><button data-do="pause">一時停止</button><button data-do="sound">音を切る</button><button data-do="script">台本</button><button data-do="menu">場面・設定</button><button data-do="full">全画面</button></nav>
+<aside id="script" hidden aria-label="発表者用の台本"><header><h2></h2><button data-do="script">閉じる</button></header><p class="warn">発表者用。投影しているときは閉じる</p><pre></pre></aside>
+<dialog id="menu">
+  <header><h2>場面・設定</h2><button data-do="menu">閉じる</button></header>
+  <div class="set">
+    <label>発表する教室<input id="inRoom" placeholder="例 N-321" autocomplete="off"></label>
+    <label>T3 の正式な名前<input id="inReq" placeholder="例 T3　◯◯◯" autocomplete="off"></label>
+    <label>参加人数（自動で取れないときだけ）<input id="inN" inputmode="numeric" placeholder="自動" autocomplete="off"></label>
+  </div>
+  <p class="info" id="liveInfo"></p>
+  <div class="rowb"><button id="btnBase">いまの票数を「0人目」にする</button><button data-do="restart">最初から</button></div>
+  <div id="scenes"></div>
+  <p class="keys">→ / Space 次へ　← 戻る　F 全画面　P 台本　O この画面　S 音　M 一時停止　B 暗転　Home 最初から</p>
+</dialog>
+
+<script src="vendor/supabase-js-2.121.0.js"></script>
+<script src="lib.js"></script>
+<script src="content.js"></script>
+<script src="script.js"></script>
+<script src="qr.js"></script>
+<script src="art.js"></script>
+<script src="fx.js"></script>
+<script src="slides.js"></script>
+</html>
