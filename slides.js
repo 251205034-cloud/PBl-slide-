@@ -110,52 +110,39 @@ function demo(k, t) {
   H.draw();
 }
 
-/* ───────── 14 what the app does with a vote (act 5): the finger goes round ホーム, 空き教室リサーチ and 今日の時間割 on the
-   real app. It never votes. A step first puts the app where the step before leaves it, so → at any moment, going back
-   and jumping in all show the same; the words beside the phone are read from the app's own screen ───────── */
+/* ───────── 14 what the app does with a vote (act 5): the finger shows 学内の満足度, the two rankings, 空き教室リサーチ and
+   今日の服装 on the real app. It never votes. A step first puts the app where the step before leaves it, so → at any
+   moment, going back and jumping in all show the same ───────── */
 const guide = Hand($('#finger2'), '#app2');
 const TO_HOME = `ttClose(); if (OPEN) setOpen(OPEN); showView('home');`, RAIL_TAP = id => () => guide.run(`onRailTap(RAIL.find(i => i.id === '${id}'))`);
 const SR_PICK = `([...srDock.children].find(b => b.textContent === 'どこでも') ?? srDock.children[0])`;
-// the class to look at: the next one that has votes to show, or else the latest that has (not in this room, whose map has been seen)
-const TT_CLASS = `(() => { const has = c => predictions.some(x => x.p === c.p && Number.isFinite(x.score)), late = [...MY_CLASSES].reverse(); return MY_CLASSES.find(c => c.p > NOW_P && has(c)) ?? late.find(c => has(c) && c.room !== '${roomNow()}') ?? late.find(has) ?? late[0]; })()`;
 const LEAVES = {   // how each step leaves the app; the others leave it at ホーム
-  3: `ttClose(); showView('home'); if (OPEN !== 'a') setOpen('a');`,
-  4: `ttClose(); showView('home'); if (OPEN !== 'b') setOpen('b');`,
-  5: `ttClose(); if (OPEN) setOpen(OPEN); showView('search'); for (let i = 0; i < 3 && !('b' in SR); i++) ${SR_PICK}?.click();`,
-  6: `ttClose(); if (!(VIEW === 'room' && ROOM.tt)) { const c = ${TT_CLASS}; roomShow({ ...c, tt: true }, 'heat'); showView('room'); }`,
+  3: `ttClose(); showView('home'); if (OPEN !== 'b') setOpen('b');`,
+  4: `ttClose(); if (OPEN) setOpen(OPEN); showView('search'); for (let i = 0; i < 3 && !('b' in SR); i++) ${SR_PICK}?.click();`,
 };
+const PHOTO = { 3: 'tour4', 4: 'tour5' };   // the same, photographed: for no connection and for the PDF
 const press = s => [() => guide.find(s), () => guide.find(s)?.e.click()], pickOne = [() => guide.box(guide.run(SR_PICK)), () => guide.run(`${SR_PICK}?.click()`)];
-const classRow = () => `.tt-row[data-p="${guide.run(TT_CLASS + '.p')}"]`;
 const PATHS = {   // the finger: when it presses, where, and what that does
-  2: [[1.3, () => { const c = guide.find('#cloud'); return c && { x: c.x + c.w * 0.4, y: c.y + 30 }; }]],
-  3: [[1.1, ...press('#bandList .rk-b')]],
-  4: [[0.9, ...press('#rkClose')], [2.2, ...press('#panelList .rk-b')]],
-  5: [[0.9, () => guide.find('#rail-search'), RAIL_TAP('search')], [2.2, ...pickOne], [3.4, ...pickOne], [4.6, ...pickOne]],
-  6: [[0.9, () => guide.find('#rail-room'), RAIL_TAP('room')], [2.6, () => guide.find(classRow()), () => guide.find(classRow())?.e.click()]],
-  7: [[0.9, () => guide.find('#rail-home'), RAIL_TAP('home')]],
+  2: [[1.2, () => { const c = guide.find('#cloud'); return c && { x: c.x + c.w * 0.4, y: c.y + 30 }; }]],
+  3: [[1.0, ...press('#bandList .rk-b')], [2.8, ...press('#rkClose')], [3.7, ...press('#panelList .rk-b')]],
+  4: [[0.8, () => guide.find('#rail-search'), RAIL_TAP('search')], [1.6, ...pickOne], [2.3, ...pickOne], [3.0, ...pickOne]],
+  5: [[0.9, () => guide.find('#rail-home'), RAIL_TAP('home')]],
 };
 let tourAt = -1, tourLate = false;
 function tour(k, t) {
   if (t === 0) tourAt = -1;
   if (!PDF && k > 0 && tourAt !== k) {
-    if (guide.run(`typeof setOpen === 'function' && !!VIEW && ${k !== 6 || t > 3 || 'predictions.length > 0'}`) === true) {
+    if (guide.run(`typeof setOpen === 'function' && !!VIEW`) === true) {
       tourAt = k; tourLate = t > 0.3;   // the app came late: straight to how the step ends
-      guide.run(LEAVES[tourLate ? k : k - 1] ?? TO_HOME); if (k === 5 && !tourLate) guide.run(`if ('p' in SR) srStart(true)`);
-    } else { const im = guide.doc()?.querySelector('body > img'); if (im) { tourAt = k; tourLate = true; im.src = `img/${LEAVES[k] ? 'tour' + k : 'home'}.webp`; } }   // no connection: the photographs
+      guide.run(LEAVES[tourLate ? k : k - 1] ?? TO_HOME); if (k === 4 && !tourLate) guide.run(`if ('p' in SR) srStart(true)`);
+    } else { const im = guide.doc()?.querySelector('body > img'); if (im) { tourAt = k; tourLate = true; im.src = `img/${PHOTO[k] ?? 'home'}.webp`; } }
   }
   if (tourAt === k && !tourLate && PATHS[k]) guide.path(t, PATHS[k]);
-  guide.draw(); if (!PDF && k > 1 && (t === 0 || Math.floor(t * 5) !== Math.floor(prevT * 5))) tourWords(k);
-}
-function tourWords(k) {
-  const d = guide.doc(), all = s => d ? $$(s, d).map(e => esc(e.textContent.trim())) : [], tx = s => all(s)[0] ?? '', on = guide.run('VIEW');
-  const put = (id, html) => { const e = $(id); if (e.was !== html) e.innerHTML = e.was = html; };
-  const top1 = (rows, what) => !rows ? '' : rows[0]?.[1]?.endsWith('%') ? `<small>いま、いちばん満足度が高い${what}</small><div class="top1"><b>${esc(rows[0][0])}</b><i>${esc(rows[0][1])}</i></div>` : '<small>3票集まると、順位がつく</small>';
-  if (k === 2) { const n = guide.run('SATISFACTION'); put('#lv2', n != null ? `<b>${n}%</b>` : on ? '<small>3票集まると、数字が出る</small>' : ''); }
-  if (k === 3) { const r = all('#bandList .rk-t'), v = all('#bandList .rk-v'); put('#lv3', on ? top1(r.length ? [[r[0], v[0]]] : [], '教室') : ''); }
-  if (k === 4) put('#lv4', top1(guide.run('RANK_B'), '棟'));
-  if (k === 5) { const a = all('.sr-u'), r = all('.sr-card .sr-room').slice(0, 3); put('#lv5', on ? `<dl class="qa">${['いつ使う？', '暑いのと寒いの、どっちが苦手？', 'どのあたりがいい？'].map((q, i) => `<dt>${q}</dt><dd>${a[i] ?? ''}</dd>`).join('')}</dl>${r.length ? `<small>授業の予定がない教室</small><div class="found">${r.map(x => `<span>${x}</span>`).join('')}</div>` : ''}` : ''); }
-  if (k === 6) put('#lv6', on === 'room' ? `<small>${tx('#rmWhen')}</small><div class="top1"><b>${tx('#rmName')}</b></div><p class="say">${tx('#talkMain')}</p><small>いまの時間割は、見本のデータ</small>` : '');
-  if (k === 7) { put('#lv7a', tx('#fitM') && `<b>${tx('#fitM')}</b><small>${tx('#fitS')}</small>`); put('#lv7b', tx('#wxM') && `<b>${tx('#wxM')}</b><small>${tx('#wxNow b')}　${tx('#wxNum')}</small>`); }
+  guide.draw();
+  if (!PDF && (k === 2 || k === 5) && (t === 0 || Math.floor(t * 5) !== Math.floor(prevT * 5))) {   // two things read from the app's own screen
+    const n = guide.run('SATISFACTION'), tx = s => guide.doc()?.querySelector(s)?.textContent.trim(), put = (id, html) => { const e = $(id); if (e.was !== html) e.innerHTML = e.was = html; };
+    put('#ftSat', n == null ? '' : `${n}%`); put('#ftWear', [tx('#fitM'), tx('#wxM')].filter(Boolean).map(x => `<span>「${esc(x)}」</span>`).join(''));
+  }
 }
 
 /* ───────── 03 the digest ───────── */
@@ -351,7 +338,7 @@ const SCENES = {
   8: { n: 6, auto: { 5: 3.15 }, run: ask, enter: k => { if (k === 2) { Sound.play('flame'); Sound.play('boom'); Sound.loop('fire', true, 0.34); } if (k === 3) { U.tf = T; Sound.cut(); Sound.play('freeze'); Sound.loop('wind', true, 0.05); } if (k === 4) Sound.play('crack'); if (k === 5) Sound.quiet(); } },
   9: { n: 5, run: demo, enter: k => { if (k < 2) demoReset(); if (k > 2) demoVote(); appMode(k === 4 ? 'heat' : 'vote'); glide($('#dev'), 1350); } },
   10: { n: 2 }, 11: { n: 4 }, 12: { n: 1, run: (k, t) => solve(t) }, 13: { n: 5 },
-  14: { n: 8, run: (k, t) => { oneVote(k, t); tour(k, t); }, enter: k => { const s = $('#s-one'); s.dataset.goal = k < 2 ? 0 : k < 3 ? 1 : k < 6 ? 2 : 3; $$('.ft', s).forEach(e => e.classList.toggle('now', +e.dataset.k === k)); if (k) glide($('#dev2'), k === 7 ? 2500 : 1500); } },
+  14: { n: 6, run: (k, t) => { oneVote(k, t); tour(k, t); }, enter: k => { $$('.ft').forEach(e => e.classList.toggle('now', e.dataset.k.split(' ').includes(String(k)))); if (k) glide($('#dev2'), k === 5 ? 2500 : 1500); } },
   15: { n: 5, enter: k => spot(`15.${k}`) }, 16: { n: 4, enter: k => spot(`16.${k}`) }, 17: { n: 1 }, 18: { n: 2 }, 19: { n: 1 },
   20: { n: 3, loop: ['drone', 0.07], run: again },
   21: { n: 1, loop: ['drone', 0.07], run: (k, t) => count(t), enter: () => { countTo = people(); const has = countTo != null; $('#cntN').textContent = has ? '0' : ''; $('#cntU').innerHTML = has ? '名' : todo('教室を決めると、当日の人数が出る'); motes.clear(); if (has) motes.points(Math.min(countTo, 240)); } },
@@ -467,7 +454,7 @@ if (!PDF) {
 
 /* ───────── the PDF: one still for each thing the talk shows ───────── */
 const STILLS = [[1, 0, 1], [2, 0, 1], [3, 0, 3.95], [3, 0, 7.4], [3, 0, 10.4], [5, 0, 4.5], [6, 0, 2.75], [6, 0, 5.95], [7, 0, 0.1], [8, 2, 1.6], [8, 3, 0.75], [8, 4, 1.5], [8, 5, 1.35], [9, 0, 1], [9, 4, 1], [10, 1, 2], [11, 3, 2], [12, 0, 5], [13, 3, 2], [13, 4, 2],
-  [14, 0, 2], [14, 2, 2], [14, 3, 2], [14, 4, 2], [14, 5, 2], [14, 6, 2], [14, 7, 3], [15, 0, 2], [17, 0, 2], [18, 1, 2], [19, 0, 2], [20, 1, 2.5], [21, 0, 5], [22, 1, 4], [22, 2, 4], [23, 1, 3], [24, 0, 3]];
+  [14, 0, 2], [14, 2, 2], [14, 4, 2], [14, 5, 3], [15, 0, 2], [17, 0, 2], [18, 1, 2], [19, 0, 2], [20, 1, 2.5], [21, 0, 5], [22, 1, 4], [22, 2, 4], [23, 1, 3], [24, 0, 3]];
 function still(s, k, t) { go(beatOf(s, k), true); if (s === 8 && k > 3) U.tf = T; const n = Math.max(1, Math.round(t * 30)); for (let i = 0; i < n; i++) { T += t / n; prevT = bt; bt += t / n; SCENES[s].run?.(k, bt); motes.draw(T, t / n); } els.draw(T, 0); }
 function pages() {
   const out = document.createElement('div'); out.id = 'pages'; els.size(1600, 900); stage.classList.add('reset'); $('#liveN').textContent = people() ?? '—';
@@ -475,7 +462,7 @@ function pages() {
     still(s, k, t); const page = document.createElement('div'); page.className = 'page';
     const sec = secOf(s), copy = sec.cloneNode(true), src = $$('canvas', sec);
     $$('canvas', copy).forEach((c, i) => c.getContext('2d').drawImage(src[i], 0, 0));
-    $$('iframe', copy).forEach(f => { const im = new Image(); im.src = `img/${f.id === 'app2' ? (LEAVES[k] ? 'tour' + k : 'home') : k === 4 ? 'heat' : 'vote'}.webp`; im.className = 'app-still'; f.replaceWith(im); });
+    $$('iframe', copy).forEach(f => { const im = new Image(); im.src = `img/${f.id === 'app2' ? (PHOTO[k] ?? 'home') : k === 4 ? 'heat' : 'vote'}.webp`; im.className = 'app-still'; f.replaceWith(im); });
     if (sec.matches('.film') && (els.on || motes.list.length)) {   // the flames and lights, as one photograph
       const d = document.createElement('canvas'), c = d.getContext('2d'); d.width = 1600; d.height = 900; c.fillStyle = '#050608'; c.fillRect(0, 0, 1600, 900);
       if (els.on) c.drawImage(els.cv, -40, -22.5, 1680, 945); c.drawImage(motes.cv, 0, 0); const im = new Image(); im.src = d.toDataURL('image/jpeg', 0.9); im.className = 'fx-still'; page.append(im);

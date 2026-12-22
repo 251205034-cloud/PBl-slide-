@@ -105,17 +105,13 @@
       <canvas id="gather" width="1600" height="900" aria-hidden="true"></canvas>
     </section>
 
-    <!-- 14 一票の行方 → 第5幕：実際のアプリの機能を、3つのゴールの順に見せる。.lv の中身は、アプリの画面から読む -->
+    <!-- 14 一票の行方 → 第5幕：実際のアプリの機能を、「これによって」で3つのゴールに結びつける。満足度と服装のひとことは、アプリの画面から読む -->
     <section class="sc film" data-s="14" id="s-one">
       <div class="device" id="dev2"><iframe id="app2" title="居心地図のホーム（実際のアプリ）"></iframe><i id="finger2" class="finger" aria-hidden="true"></i></div>
       <div class="one"></div>
-      <p class="goals"><span>伝える・知る</span><span>自分で選ぶ</span><span>事前に備える</span></p>
-      <div class="ft" data-k="2"><h2>学内の満足度</h2><p>みんなの投票が、ひとつの数字になる</p><div class="lv" id="lv2"></div></div>
-      <div class="ft" data-k="3"><h2>教室満足度ランキング</h2><p>快適な教室が、ひと目で分かる</p><div class="lv" id="lv3"></div></div>
-      <div class="ft" data-k="4"><h2>棟別満足度ランキング</h2><p>棟どうしでも、くらべられる</p><div class="lv" id="lv4"></div></div>
-      <div class="ft" data-k="5"><h2>空き教室リサーチ</h2><p>3つ答えると、授業の予定がない教室が出る</p><div class="lv" id="lv5"></div></div>
-      <div class="ft" data-k="6"><h2>今日の時間割</h2><p>行く前に、授業の教室の様子を見る</p><div class="lv" id="lv6"></div></div>
-      <div class="ft duo" data-k="7"><h2>今日の服装</h2><div class="lv" id="lv7a"></div><h2>今日の天気</h2><div class="lv" id="lv7b"></div></div>
+      <div class="ft" data-k="2"><h2>学内の満足度<b id="ftSat"></b></h2><p class="so">これによって</p><strong class="so">伝える・知る</strong></div>
+      <div class="ft" data-k="3 4"><h2>教室と棟のランキング</h2><h2 class="more">空き教室リサーチ</h2><p class="so">これによって</p><strong class="so">自分で選ぶ</strong></div>
+      <div class="ft" data-k="5"><h2>今日の服装と天気</h2><q id="ftWear"></q><p class="so">これによって</p><strong class="so">事前に備える</strong></div>
     </section>
 
     <!-- 15・16 システム構成と使用技術：この図1枚のまま、話している所だけを残す -->
