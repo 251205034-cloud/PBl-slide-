@@ -362,8 +362,7 @@ function fill() {
   $('#rvN').innerHTML = r.people == null ? todo('人数') : `${esc(r.people)}<small>名</small>`; $('#rvWho').innerHTML = orTodo(r.who, '検証対象'); $('#rvHow').innerHTML = orTodo(r.method, '検証方法');
   $('#rvGoals').innerHTML = r.goals.map(g => `<div><h3>${esc(g.goal)}<span>${esc(g.ask)}</span><b>${g.value == null ? todo('結果') : `${esc(g.value)}%`}</b></h3><div class="rv-bar${g.value == null ? ' none' : ''}"><i data-w="${g.value ?? 0}" style="width:${+g.value || 0}%"></i></div></div>`).join('');
   $('#rvVoice').innerHTML = orTodo(r.voice, '実際の意見');
-  const f = CONTENT.feedback, pic = (v, s) => v ? `<img src="img/${esc(v)}" alt="${s}">` : todo(s);
-  $('#fbSaid').innerHTML = orTodo(f.said, '実際に受けた意見'); $('#fbB').innerHTML = pic(f.before, '改善前の画面'); $('#fbA').innerHTML = pic(f.after, '改善後の画面'); $('#fbBn').innerHTML = orTodo(f.beforeNote, '指摘された問題点'); $('#fbAn').innerHTML = orTodo(f.afterNote, '実施した改善');
+  $('#fbSaid').innerHTML = orTodo(CONTENT.feedback.said, '実際にもらった言葉'); $('#fbDone').innerHTML = orTodo(CONTENT.feedback.done, '進めたこと');
   $('#nx').innerHTML = CONTENT.next.map(n => `<li><b>${esc(n.issue)}</b><i></i><span>${esc(n.plan)}</span></li>`).join('');
 }
 $('.bk-room').innerHTML = ART.classroom(); $$('.fig').forEach(e => { e.innerHTML = ART.three[e.dataset.art]; });
