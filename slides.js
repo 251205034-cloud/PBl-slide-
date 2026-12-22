@@ -285,7 +285,24 @@ function go(i, jump) {
   if (b.s >= 6 && b.s <= 9) openApp('#app', 'room'); if (b.s === 13 || b.s === 14) openApp('#app2', 'home');
   if (!same) { if (b.s === 7 && !PDF && slotNow()) { live.lock = { date: todayJST(), slot: slotNow() }; try { sessionStorage.setItem('slides-lock', JSON.stringify(live.lock)); } catch (e) {} } if (b.s >= 7 && b.s <= 9) { if (!live.on) { live.on = true; watch(true); } } else if (live.on) { live.on = false; watch(false); poll(); } if (b.s === 20 || (b.s === 21 && jump)) poll(); }
   if (!PDF) history.replaceState(null, '', `#${b.s}.${b.k}`);
-  $('#barName').textContent = `${SCRIPT[b.s][0]}　${b.k + 1}/${c.n}`; $('#script h2').textContent = SCRIPT[b.s][0]; $('#script pre').textContent = SCRIPT[b.s][1]; $('#script').scrollTop = 0;
+  $('#barName').textContent = `${SCRIPT[b.s][0]}　${b.k + 1}/${c.n}`; scriptShow(b, c);
+}
+
+/* the script: a block for each press of →. The one to read now is large; what is said is pale; the next one waits under it */
+function scriptLine(l) {
+  const [, no, draft, who, text] = l.match(/^([\d-]*)\s*(〔案〕)?\s*(A・B|A|B)?(.*)$/), said = !!who;
+  return `<p class="${said ? 'say' : l[0] === '※' ? 'note' : 'act'}"><small>${no}</small>${said ? `<b class="who w${who[0]}">${who}</b>` : '<i></i>'}<span>${esc(text.trim())}${draft ? '<em>案</em>' : ''}</span></p>`;
+}
+let scriptOf = null;
+function scriptShow(b, c) {
+  const box = $('#script'), nx = BEATS.find(x => x.s > b.s);
+  if (scriptOf !== b.s) {
+    scriptOf = b.s; $('#script h2').textContent = `${String(b.s).padStart(2, '0')}　${SCRIPT[b.s][0]}`;
+    $('#lines').innerHTML = SCRIPT[b.s].slice(1).map((t, k) => `<section class="bk">${t.split('\n').map(scriptLine).join('')}${c.auto?.[k] ? '<p class="cue auto">自動で進む</p>' : ''}</section>`).join('')
+      + (nx ? `<section class="bk after"><h3>次の場面　${String(nx.s).padStart(2, '0')}　${esc(SCRIPT[nx.s][0])}</h3>${scriptLine(SCRIPT[nx.s][1].split('\n')[0])}</section>` : '');
+  }
+  $$('.bk', box).forEach((e, k) => { e.classList.toggle('now', k === b.k); e.classList.toggle('done', k < b.k); });
+  const now = $('.bk.now', box); if (now && !box.hidden) box.scrollTop = b.k ? now.offsetTop - 150 : 0;
 }
 const next = () => go(cur + 1);
 function back() { let i = cur - 1; while (i > 0 && BEATS[i].auto) i--; go(Math.max(0, i), true); }
@@ -321,7 +338,7 @@ const ACT = {
   next, prev: back, restart: () => { menu.close(); go(0, true); clock0 = 0; $('#clock').textContent = '0:00'; },
   pause: () => { paused = !paused; $('[data-do=pause]').textContent = paused ? '続ける' : '一時停止'; if (Sound.ac) paused ? Sound.ac.suspend() : Sound.ac.resume(); },
   sound: () => { Sound.mute(!Sound.muted); $('[data-do=sound]').textContent = Sound.muted ? '音を出す' : '音を切る'; },
-  script: () => { $('#script').hidden = !$('#script').hidden; },
+  script: () => { $('#script').hidden = !$('#script').hidden; const b = BEATS[cur]; scriptShow(b, SCENES[b.s]); },
   menu: () => { if (menu.open) return menu.close(); $('#inRoom').value = saved('room') || CONTENT.room || ''; $('#inReq').value = saved('req'); $('#inN').value = saved('n'); poll(); menu.showModal(); },
   full: () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.(),
   blank: () => body.classList.toggle('blank'),
